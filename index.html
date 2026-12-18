@@ -3,12 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Henry Street Dash — Dublin 2.5D Arcade Runner</title>
+  <title>Henry Street Dash 3D — Dublin Cinematic Arcade</title>
   <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <div class="game-frame">
-    <canvas id="game" width="1280" height="720"></canvas>
+    <div id="viewport3d" class="viewport-3d"></div>
+    <canvas id="fxCanvas"></canvas>
 
     <!-- Live Arcade HUD -->
     <div class="hud">
@@ -31,7 +40,7 @@
 
       <div class="hud-group">
         <div class="hud-card">
-          <span class="street-pill">Henry St • Dublin 1</span>
+          <span class="street-pill">Henry St 3D • Dublin 1</span>
           <div class="hearts" id="heartsVal">❤️❤️❤️</div>
         </div>
         <button class="icon-btn" id="muteBtn" title="Toggle Sound">🔊</button>
@@ -50,10 +59,10 @@
     <!-- Title / Pause / Game Over Overlay -->
     <div class="overlay has-art" id="overlay">
       <img class="overlay-bg-art" src="assets/title_art.jpg" alt="Henry Street Dash Key Art" />
-      <span class="eyebrow">North Dublin Survival Arcade</span>
-      <h1 class="title" id="overlayTitle">HENRY STREET DASH</h1>
+      <span class="eyebrow">Cinematic 3D • Blender + Three.js PBR</span>
+      <h1 class="title" id="overlayTitle">HENRY STREET DASH 3D</h1>
       <p class="subtitle" id="overlaySub">
-        Saturday chaos between Arnotts &amp; Penneys. Protect your Chicken Fillet Roll from food-stealing seagulls, buskers, stall sellers, darting kids, and lads blocking the entire path!
+        Golden-hour rain on Henry Street between Arnotts &amp; Penneys. Protect your Chicken Fillet Roll from food-stealing seagulls, buskers, €5-for-3 sellers, darting kids, and lads blocking the entire path!
       </p>
 
       <div class="gameover-stats" id="goStats" style="display: none;"></div>
@@ -96,8 +105,6 @@
   </div>
 
   <script src="js/audio.js"></script>
-  <script src="js/characters.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/game.js"></script>
+  <script type="module" src="js/engine3d.js"></script>
 </body>
 </html>
