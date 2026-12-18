@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Henry Street Dash — Dublin 2.5D Arcade Runner</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="game-frame">
+    <canvas id="game" width="1280" height="720"></canvas>
+
+    <!-- Live Arcade HUD -->
+    <div class="hud">
+      <div class="hud-group">
+        <div class="hud-card">
+          <div class="stat">
+            <span class="stat-label">Distance</span>
+            <span class="stat-value" id="scoreVal">0 m</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Best</span>
+            <span class="stat-value" id="bestVal">0 m</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Combo</span>
+            <span class="stat-value combo" id="comboVal">x1</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-card">
+          <span class="street-pill">Henry St • Dublin 1</span>
+          <div class="hearts" id="heartsVal">❤️❤️❤️</div>
+        </div>
+        <button class="icon-btn" id="muteBtn" title="Toggle Sound">🔊</button>
+        <button class="icon-btn" id="pauseBtn" title="Pause (P)">⏸️</button>
+      </div>
+    </div>
+
+    <!-- Spice Bag Rush Meter -->
+    <div class="rush-bar-wrap" id="rushWrap">
+      <span class="rush-label">🔥 Spice Bag Rush</span>
+      <div class="rush-track">
+        <div class="rush-fill" id="rushFill"></div>
+      </div>
+    </div>
+
+    <!-- Title / Pause / Game Over Overlay -->
+    <div class="overlay has-art" id="overlay">
+      <img class="overlay-bg-art" src="assets/title_art.jpg" alt="Henry Street Dash Key Art" />
+      <span class="eyebrow">North Dublin Survival Arcade</span>
+      <h1 class="title" id="overlayTitle">HENRY STREET DASH</h1>
+      <p class="subtitle" id="overlaySub">
+        Saturday chaos between Arnotts &amp; Penneys. Protect your Chicken Fillet Roll from food-stealing seagulls, buskers, stall sellers, darting kids, and lads blocking the entire path!
+      </p>
+
+      <div class="gameover-stats" id="goStats" style="display: none;"></div>
+
+      <div class="controls-grid">
+        <div class="ctrl-card">
+          <div class="kbd">← / →</div>
+          <div class="ctrl-desc">Weave Lanes</div>
+        </div>
+        <div class="ctrl-card">
+          <div class="kbd">↑ / Space</div>
+          <div class="ctrl-desc">Jump Over</div>
+        </div>
+        <div class="ctrl-card">
+          <div class="kbd">↓ / S</div>
+          <div class="ctrl-desc">Duck / Slide</div>
+        </div>
+        <div class="ctrl-card">
+          <div class="kbd">F / X</div>
+          <div class="ctrl-desc">Punch / Shove</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="startBtn">Hit Henry Street</button>
+    </div>
+  </div>
+
+  <!-- On-screen quick buttons + mobile hint -->
+  <div class="control-dock">
+    <div class="pad-group">
+      <button class="pad-btn" onclick="window.HSD.triggerAction('left')">◀ Left</button>
+      <button class="pad-btn" onclick="window.HSD.triggerAction('right')">Right ▶</button>
+      <button class="pad-btn" onclick="window.HSD.triggerAction('jump')">▲ Jump</button>
+      <button class="pad-btn" onclick="window.HSD.triggerAction('duck')">▼ Duck</button>
+      <button class="pad-btn punch" onclick="window.HSD.triggerAction('punch')">💥 Punch (F)</button>
+    </div>
+    <div class="legend">
+      <strong>Pro Tip:</strong> Lads blocking all 3 lanes? <strong>Punch (F)</strong> through them or <strong>Jump</strong>! Grab a <strong>🔥 Spice Bag</strong> for unstoppable rush mode.
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
