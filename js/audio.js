@@ -202,6 +202,13 @@ window.HSD.Audio = (function () {
       tone(1820, 1800, 0.14, 'sine', 0.065);
       tone(1820, 1800, 0.14, 'sine', 0.065, 0.12);
     },
+    sfxLuasBell: () => {
+      // Classic Dublin Luas brass tram bell: DING - DING!
+      tone(1180, 1170, 0.32, 'sine', 0.14);
+      tone(2360, 2340, 0.22, 'triangle', 0.06);
+      tone(1180, 1170, 0.36, 'sine', 0.14, 0.26);
+      tone(2360, 2340, 0.24, 'triangle', 0.06, 0.26);
+    },
     sfxPickup: () => {
       tone(523, 659, 0.09, 'sine', 0.12);
       tone(659, 1046, 0.12, 'sine', 0.12, 0.07);

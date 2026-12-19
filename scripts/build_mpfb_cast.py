@@ -76,10 +76,10 @@ CAST = {
         anims=[("Walk", "walk_bag", 32), ("Idle", "idle_bag", 90)], props=["shopping_bag"],
     ),
     "tracksuit_lad": dict(
-        pheno=pheno(1.0, 0.34, muscle=0.48, weight=0.44, height=0.50, proportions=0.52),
+        pheno=pheno(1.0, 0.32, muscle=0.52, weight=0.42, height=0.50, proportions=0.52),
         skin="young_caucasian_male2.mhmat", hair="short04.mhclo", brows="eyebrow002.mhclo", lashes="eyelashes01.mhclo",
-        clothes=["male_casualsuit05.mhclo", "shoes05.mhclo"], recolor={"male_casualsuit05": "grey"},
-        anims=[("Walk", "walk_swagger", 30), ("Idle", "idle", 90)], props=["yup_pouch"],
+        clothes=["male_casualsuit02.mhclo", "shoes05.mhclo"], recolor={"male_casualsuit02": "tech_fleece"},
+        anims=[("Walk", "walk_swagger", 30), ("Idle", "idle", 90)], props=["yup_pouch", "hood_down"],
     ),
     "gaa_pub_fan": dict(
         pheno=pheno(1.0, 0.62, muscle=0.4, weight=0.85, height=0.52),
@@ -237,6 +237,13 @@ def recolor_pixels(arr, mode):
     if mode == "grey":
         g = np.clip(lum * 0.85 + 0.14, 0, 1)
         rgb[:] = np.stack([g * 0.96, g * 0.97, g * 1.0], axis=1)
+    elif mode == "tech_fleece":
+        # Classic Nike Tech Fleece grey tracksuit: erase chest logo, clean heather grey + dark charcoal joggers/seams
+        g = np.clip(lum * 0.55 + 0.32, 0.24, 0.72)
+        # Keep subtle fabric shading without any bright orange/blue logo pixels
+        is_logo = (sat > 0.25) & (rgb[:, 0] > rgb[:, 2] * 1.15)
+        g = np.where(is_logo, 0.48, g)
+        rgb[:] = np.stack([g * 0.98, g * 0.99, g * 1.02], axis=1)
     elif mode == "black":
         g = np.clip(lum * 0.22 + 0.02, 0, 0.24)
         rgb[:] = np.stack([g, g, g * 1.04], axis=1)
@@ -872,6 +879,11 @@ def build_character(name, spec):
             chest = bone_world(arm, "spine_03", use_tail=False)
             p = build_yup_pouch()
             attach(p, arm, "spine_03", Matrix.Translation(chest + Vector((0.06, -0.17, -0.05))))
+        if "hood_down" in props:
+            neck = bone_world(arm, "neck_01", use_tail=False)
+            m_tf = mat("TechFleeceHood", (0.42, 0.43, 0.45), rough=0.78)
+            hd_down = prim("torus", "HoodDown", (0, 0, 0), m_tf, rotation=(0.35, 0, 0), major_radius=0.115, minor_radius=0.042, major_segments=20, minor_segments=10)
+            attach(hd_down, arm, "neck_01", Matrix.Translation(neck + Vector((0.0, 0.045, -0.01))))
         if "grey_hood" in props:
             hd = bone_world(arm, "head", use_tail=False)
             h = build_hood_shell(color=(0.45, 0.46, 0.48), with_mask=False)

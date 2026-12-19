@@ -234,7 +234,7 @@ const ALL_LANES = [-2, -1, 0, 1, 2];
 const STREET_HALF = 7.0;
 const SEG_LEN = 22;
 const SEG_COUNT = 12;
-const SPAWN_Z = -68;
+const SPAWN_Z = -54;
 
 const FACADES = {
   arnotts: {
@@ -270,7 +270,11 @@ const RIGHT_SEQ = [
   { f: 'arnotts', signs: ['DUNNES STORES'], flip: true }
 ];
 
-const assets = { facades: {}, cast: {}, humans: {} };
+const assets = { facades: {}, facades3d: {}, cast: {}, humans: {} };
+let luasMesh = null;
+let introTime = 0;
+let introBell1 = false;
+let introBell2 = false;
 const streetSegments = [];
 let roadTextures = [];
 
@@ -387,46 +391,47 @@ const massMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.9
 
 function buildFacadeSide(seg, side, entry) {
   const cfg = FACADES[entry.f];
-  const fa = assets.facades[entry.f];
   const width = SEG_LEN;
-  const height = fa ? (width * fa.aspectInv) : 12.4;
-
-  let mat;
-  if (fa) {
-    mat = new THREE.MeshStandardMaterial({
-      map: entry.flip ? fa.mapFlip : fa.map,
-      emissiveMap: entry.flip ? fa.emFlip : fa.em,
-      emissive: 0xffffff,
-      emissiveIntensity: 1.6,
-      roughness: 0.78,
-      metalness: 0.0,
-      envMapIntensity: 0.35
-    });
-  } else {
-    mat = new THREE.MeshStandardMaterial({ color: 0x5a3a30, roughness: 0.9 });
-  }
-  const facade = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+  const height = 12.4;
   const x = side * STREET_HALF;
-  facade.position.set(x, height / 2, 0);
-  facade.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-  facade.receiveShadow = true;
-  seg.add(facade);
 
-  const mass = new THREE.Mesh(new THREE.BoxGeometry(10, height + 0.6, width), massMat);
-  mass.position.set(x + side * 5.05, (height + 0.6) / 2, 0);
-  seg.add(mass);
-  const cornice = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, width), stoneMat);
-  cornice.position.set(x - side * 0.25, height + 0.1, 0);
-  cornice.castShadow = true;
-  seg.add(cornice);
+  const model3d = assets.facades3d[entry.f];
+  if (model3d) {
+    // Real 3D Blender architectural building block (pilasters, sills, cornices, chimneys, canopy!)
+    const b = model3d.clone(true);
+    b.position.set(x, 0, 0);
+    // In Blender front faces +Y -> in glTF faces -Z.
+    // Left side (side=-1) needs front facing +X (rotY = -PI/2); Right side (side=+1) needs -X (rotY = +PI/2).
+    b.rotation.y = side < 0 ? -Math.PI / 2 : Math.PI / 2;
+    seg.add(b);
+  } else {
+    const fa = assets.facades[entry.f];
+    const mat = fa
+      ? new THREE.MeshStandardMaterial({
+        map: entry.flip ? fa.mapFlip : fa.map,
+        emissiveMap: entry.flip ? fa.emFlip : fa.em,
+        emissive: 0xffffff,
+        emissiveIntensity: 1.6,
+        roughness: 0.78
+      })
+      : new THREE.MeshStandardMaterial({ color: 0x5a3a30, roughness: 0.9 });
+    const facade = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+    facade.position.set(x, height / 2, 0);
+    facade.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+    facade.receiveShadow = true;
+    seg.add(facade);
+  }
 
+  // Glowing shop signs mounted cleanly along the projecting fascia
   cfg.signs.forEach((s, idx) => {
     const text = entry.signs[idx];
     if (!text) return;
     const sign = makeSign(text, s.bg, s.fg, s.w, s.h);
     const u = entry.flip ? 1 - s.u : s.u;
-    sign.position.set((u - 0.5) * width, (s.y - 0.5) * height, 0.05);
-    facade.add(sign);
+    const zLocal = (side < 0 ? -1 : 1) * (u - 0.5) * width;
+    sign.position.set(x - side * 0.36, s.y * height, zLocal);
+    sign.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+    seg.add(sign);
   });
 
   if (assets.lamp) {
@@ -818,19 +823,26 @@ function clearEntities() {
   popups = [];
 }
 
+function prepopulateInitialCrowd() {
+  // Pack Henry Street right from second 0 so there's zero empty waiting time!
+  const zRows = [-14, -22, -30, -39, -48];
+  zRows.forEach((zPos, i) => {
+    spawnWave(zPos, i === 0 ? 0 : null);
+  });
+}
+
 function resetGame() {
   if (!ready) return;
   clearEntities();
   distance = 0;
   worldSpeed = 3.4;
   waveCount = 1;
-  spawnTimer = 0.85;
+  spawnTimer = 1.2;
   shownIntros.clear();
   unlockedTypes = new Set(['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse']);
   pendingShowcase = null;
   bannerTimer = 0;
   if (encBanner) encBanner.classList.remove('visible');
-  checkProgressiveUnlocks();
   shakeTime = 0;
   hitStop = 0;
   flashRed = 0;
@@ -840,12 +852,32 @@ function resetGame() {
   punchesLanded = 0;
   rollsGrabbed = 0;
   Object.assign(player, { lane: 0, targetLane: 0, x: 0, y: 0, vy: 0, duckTimer: 0, punchTimer: 0, invulnTimer: 0, hp: 3, walkPhase: 0 });
-  state = 'playing';
+  playerGroup.position.set(0, 0, 0);
+  playerGroup.rotation.set(0, 0, 0);
+
+  prepopulateInitialCrowd();
+
   goStats.style.display = 'none';
   overlay.classList.add('hidden');
   updateHUD();
-  Audio.sfxStart();
-  Audio.startMusic();
+
+  // Start with the iconic Dublin Luas drop-off intro cutscene!
+  if (luasMesh) {
+    state = 'intro';
+    introTime = 0;
+    introBell1 = false;
+    introBell2 = false;
+    playerGroup.visible = false;
+    luasMesh.visible = true;
+    luasMesh.position.set(32, 0, -4.0);
+    Audio.sfxLuasBell();
+  } else {
+    state = 'playing';
+    playerGroup.visible = true;
+    checkProgressiveUnlocks();
+    Audio.sfxStart();
+    Audio.startMusic();
+  }
 }
 
 function triggerGameOver() {
@@ -969,7 +1001,7 @@ function addObstacleAt(typeId, laneVal, zPos, occupiedLanes = null, canShift = f
   });
 }
 
-function spawnWave() {
+function spawnWave(zOverride = SPAWN_Z, forcedOpenLane = null) {
   // Crowded slower Tetris density: 2-3 lanes early, 3-4 lanes mid/late (always >= 1 open gap!)
   waveCount = 1 + Math.floor(distance / 75);
   let targetFill = 2;
@@ -978,7 +1010,7 @@ function spawnWave() {
   else targetFill = 4;
 
   // Always reserve at least 1 completely open gap lane
-  const openLane = ALL_LANES[Math.floor(Math.random() * ALL_LANES.length)];
+  const openLane = forcedOpenLane !== null ? forcedOpenLane : ALL_LANES[Math.floor(Math.random() * ALL_LANES.length)];
   const freeLanes = ALL_LANES.filter((l) => l !== openLane);
 
   const moverChance = Math.min(0.62, 0.08 + distance / 750);
@@ -992,26 +1024,26 @@ function spawnWave() {
       const pairs = [[-2, -1], [-1, 0], [0, 1], [1, 2]].filter(([a, b]) => freeLanes.includes(a) && freeLanes.includes(b));
       if (pairs.length > 0) {
         const [a, b] = pairs[Math.floor(Math.random() * pairs.length)];
-        addObstacleAt('horse_carriage', (a + b) / 2, SPAWN_Z, [a, b], false);
+        addObstacleAt('horse_carriage', (a + b) / 2, zOverride, [a, b], false);
         used.add(a);
         used.add(b);
-        addObstacleAt('horse_poop', Math.random() < 0.5 ? a : b, SPAWN_Z + 5.8, null, false);
+        addObstacleAt('horse_poop', Math.random() < 0.5 ? a : b, zOverride + 5.8, null, false);
       }
     } else if (scType === 'street_sleeper') {
       const outer = [-2, 2].filter((l) => freeLanes.includes(l));
       if (outer.length > 0) {
         const ol = outer[Math.floor(Math.random() * outer.length)];
-        addObstacleAt('street_sleeper', ol, SPAWN_Z, [ol], false);
+        addObstacleAt('street_sleeper', ol, zOverride, [ol], false);
         used.add(ol);
       }
     } else {
       const l = freeLanes[Math.floor(Math.random() * freeLanes.length)];
-      addObstacleAt(scType, l, SPAWN_Z, [l], OBSTACLE_TYPES[scType].mover);
+      addObstacleAt(scType, l, zOverride, [l], OBSTACLE_TYPES[scType].mover);
       used.add(l);
     }
   }
 
-  // Chance to spawn Dublin Horse & Carriage once unlocked (315m+)
+  // Chance to spawn Dublin Horse & Carriage once unlocked (295m+)
   if (unlockedTypes.has('horse_carriage') && used.size === 0) {
     const carriagePairs = [
       [-2, -1], [-1, 0], [0, 1], [1, 2]
@@ -1019,19 +1051,19 @@ function spawnWave() {
 
     if (carriagePairs.length > 0 && Math.random() < 0.24 && targetFill >= 2) {
       const [a, b] = carriagePairs[Math.floor(Math.random() * carriagePairs.length)];
-      addObstacleAt('horse_carriage', (a + b) / 2, SPAWN_Z, [a, b], false);
+      addObstacleAt('horse_carriage', (a + b) / 2, zOverride, [a, b], false);
       used.add(a);
       used.add(b);
-      addObstacleAt('horse_poop', Math.random() < 0.5 ? a : b, SPAWN_Z + 5.8, null, false);
+      addObstacleAt('horse_poop', Math.random() < 0.5 ? a : b, zOverride + 5.8, null, false);
     }
   }
 
-  // Street sleeper respectfully on outer kerb lanes once unlocked (270m+)
+  // Street sleeper respectfully on outer kerb lanes once unlocked (255m+)
   if (unlockedTypes.has('street_sleeper')) {
     const outerFree = [-2, 2].filter((l) => freeLanes.includes(l) && !used.has(l));
     if (outerFree.length > 0 && used.size < targetFill && Math.random() < 0.28) {
       const ol = outerFree[Math.floor(Math.random() * outerFree.length)];
-      addObstacleAt('street_sleeper', ol, SPAWN_Z, [ol], false);
+      addObstacleAt('street_sleeper', ol, zOverride, [ol], false);
       used.add(ol);
     }
   }
@@ -1047,7 +1079,7 @@ function spawnWave() {
     const pick = normalPool[Math.floor(Math.random() * normalPool.length)];
     const zJitter = (Math.random() - 0.5) * 1.4;
     const canShift = Math.random() < moverChance;
-    addObstacleAt(pick, lane, SPAWN_Z + zJitter, [lane], canShift);
+    addObstacleAt(pick, lane, zOverride + zJitter, [lane], canShift);
     used.add(lane);
   }
 
@@ -1062,9 +1094,9 @@ function spawnWave() {
       holder.add(m);
     }
     holder.add(makeGlowSprite(kind === 'spicebag' ? 0xff7a1a : 0xfbbf24, 1.35));
-    holder.position.set(openLane * LANE_W, 0.95, SPAWN_Z);
+    holder.position.set(openLane * LANE_W, 0.95, zOverride);
     scene.add(holder);
-    collectibles.push({ mesh: holder, lane: openLane, z: SPAWN_Z, kind, collected: false });
+    collectibles.push({ mesh: holder, lane: openLane, z: zOverride, kind, collected: false });
   }
 }
 
@@ -1155,6 +1187,71 @@ function update(dt) {
   rainGeo.attributes.position.needsUpdate = true;
 
   if (!ready) return;
+
+  // --- DUBLIN LUAS RED LINE DROP-OFF INTRO CUTSCENE ---
+  if (state === 'intro') {
+    introTime += dt;
+    // Animate crowd idling/walking slightly down the street while waiting
+    for (const ob of obstacles) for (const m of ob.mixers) m.update(dt * 0.5);
+    updateCrowd(dt, 0);
+    updateLightPools();
+
+    // Phase 1 (0 -> 1.75s): Luas glides in from RIGHT (+32) to LEFT and stops at x=0
+    if (introTime < 1.75) {
+      const t = introTime / 1.75;
+      const easeOut = 1 - Math.pow(1 - t, 3);
+      luasMesh.position.x = 32 * (1 - easeOut);
+      camera.position.set(2.4, 2.9, 9.4);
+      camera.lookAt(0, 1.8, -4.0);
+    } else if (introTime < 2.65) {
+      // Phase 2 (1.75 -> 2.65s): Luas stopped at Henry St! You step out in front of it!
+      luasMesh.position.x = 0;
+      if (!introBell1 && introTime > 1.82) {
+        introBell1 = true;
+        Audio.sfxLuasBell();
+      }
+      if (introTime > 2.05) {
+        playerGroup.visible = true;
+        if (playerRig && playerRig.mixer) {
+          playerRig.play('Idle', 0.1, 1.0, false);
+          playerRig.mixer.update(dt);
+        }
+      }
+      camera.position.set(2.4, 2.9, 9.4);
+      camera.lookAt(0, 1.7, -3.5);
+    } else if (introTime < 4.55) {
+      // Phase 3 (2.65 -> 4.55s): Luas leaves to the LEFT (-36), camera zooms smoothly behind player!
+      if (!introBell2) {
+        introBell2 = true;
+        Audio.sfxLuasBell();
+      }
+      const t = (introTime - 2.65) / 1.9;
+      const easeIn = t * t * t;
+      luasMesh.position.x = -36 * easeIn;
+
+      const camEase = t * t * (3 - 2 * t);
+      camera.position.set(
+        2.4 * (1 - camEase),
+        2.9 + (2.65 - 2.9) * camEase,
+        9.4 + (5.2 - 9.4) * camEase
+      );
+      camera.lookAt(0, 1.7 + (1.3 - 1.7) * camEase, -3.5 + (-16 + 3.5) * camEase);
+
+      if (playerRig && playerRig.mixer) {
+        playerRig.play(t > 0.55 ? 'Run' : 'Idle', 0.2, 0.9, false);
+        playerRig.mixer.update(dt);
+      }
+    } else {
+      // Hand off seamlessly to live gameplay!
+      luasMesh.visible = false;
+      playerGroup.visible = true;
+      state = 'playing';
+      checkProgressiveUnlocks();
+      Audio.sfxStart();
+      Audio.startMusic();
+    }
+    return;
+  }
 
   if (state !== 'playing') {
     const dz = 1.6 * dt;
@@ -1552,6 +1649,7 @@ async function boot() {
   const facadeKeys = Object.keys(FACADES);
   const baseResults = await Promise.all([
     loadHDR('assets/hdri/evening_street_2k.hdr'),
+    loadTex('assets/textures/dublin_cloudy_sky.jpg'),
     loadTex('assets/textures/paving/diff.jpg'),
     loadTex('assets/textures/paving/nor.jpg', false),
     loadTex('assets/textures/paving/rough.jpg', false),
@@ -1560,13 +1658,16 @@ async function boot() {
     loadGLTF('assets/models/spire.glb'),
     loadGLTF('assets/models/guinness_pint.glb'),
     loadGLTF('assets/models/spice_bag.glb'),
+    loadGLTF('assets/models/luas_tram.glb'),
     ...facadeKeys.map((k) => loadTex(FACADES[k].file)),
+    ...facadeKeys.map((k) => loadGLTF(`assets/models/facade_3d_${k}.glb`)),
     ...PROP_CAST_KEYS.map((k) => loadGLTF(`assets/cast/${k}.glb`)),
     ...INITIAL_HUMAN_KEYS.map((k) => loadGLTF(`assets/humans/${k}.glb`))
   ]);
 
   let idx = 0;
   const hdr = baseResults[idx++];
+  const cloudySky = baseResults[idx++];
   const diff = baseResults[idx++];
   const nor = baseResults[idx++];
   const rough = baseResults[idx++];
@@ -1575,7 +1676,10 @@ async function boot() {
   const spire = baseResults[idx++];
   const chickenRoll = baseResults[idx++];
   const spiceBag = baseResults[idx++];
+  const luasGltf = baseResults[idx++];
   const facadeTexs = baseResults.slice(idx, idx + facadeKeys.length);
+  idx += facadeKeys.length;
+  const facade3dGltfs = baseResults.slice(idx, idx + facadeKeys.length);
   idx += facadeKeys.length;
   const propGltfs = baseResults.slice(idx, idx + PROP_CAST_KEYS.length);
   idx += PROP_CAST_KEYS.length;
@@ -1585,6 +1689,13 @@ async function boot() {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     scene.environment = hdr;
     scene.environmentIntensity = 0.85;
+  }
+  if (cloudySky) {
+    cloudySky.mapping = THREE.EquirectangularReflectionMapping;
+    scene.background = cloudySky;
+    scene.backgroundBlurriness = 0.04;
+    scene.backgroundIntensity = 0.92;
+  } else if (hdr) {
     scene.background = hdr;
     scene.backgroundBlurriness = 0.45;
     scene.backgroundIntensity = 0.52;
@@ -1592,15 +1703,25 @@ async function boot() {
 
   facadeKeys.forEach((k, i) => {
     const t = facadeTexs[i];
-    if (!t) return;
-    const em = makeEmissiveMask(t.image);
-    assets.facades[k] = {
-      map: t,
-      mapFlip: mirroredTex(t),
-      em,
-      emFlip: mirroredTex(em),
-      aspectInv: t.image.height / t.image.width
-    };
+    if (t) {
+      const em = makeEmissiveMask(t.image);
+      assets.facades[k] = {
+        map: t,
+        mapFlip: mirroredTex(t),
+        em,
+        emFlip: mirroredTex(em),
+        aspectInv: t.image.height / t.image.width
+      };
+    }
+    if (facade3dGltfs[i]) {
+      facade3dGltfs[i].scene.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+      assets.facades3d[k] = facade3dGltfs[i].scene;
+    }
   });
 
   const prep = (gltf) => {
@@ -1618,6 +1739,12 @@ async function boot() {
   assets.guinnessPint = prep(chickenRoll);
   assets.spiceBag = prep(spiceBag);
   assets.stork = stork;
+
+  if (luasGltf) {
+    luasMesh = prep(luasGltf);
+    luasMesh.visible = false;
+    scene.add(luasMesh);
+  }
 
   PROP_CAST_KEYS.forEach((k, i) => {
     assets.cast[k] = prep(propGltfs[i]);
