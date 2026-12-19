@@ -270,7 +270,7 @@ const RIGHT_SEQ = [
   { f: 'arnotts', signs: ['DUNNES STORES'], flip: true }
 ];
 
-const assets = { facades: {}, cast: {} };
+const assets = { facades: {}, cast: {}, humans: {} };
 const streetSegments = [];
 let roadTextures = [];
 
@@ -511,7 +511,7 @@ rainLines.frustumCulled = false;
 scene.add(rainLines);
 
 // ---------------------------------------------------------------------------
-// Cast helpers (Blender Z-up facing -Y -> glTF Y-up facing +Z towards camera!)
+// Cast helpers (MPFB2 skinned humans + Blender props, all Y-up facing +Z!)
 // ---------------------------------------------------------------------------
 function cloneCast(key, scale = 1.0) {
   const src = assets.cast[key];
@@ -527,6 +527,62 @@ function cloneCast(key, scale = 1.0) {
   model.scale.setScalar(scale);
   g.add(model);
   return g;
+}
+
+function cloneHuman(key, defaultClip = 'Walk', scale = 1.0, timeScale = 1.0) {
+  const gltf = assets.humans[key];
+  const g = new THREE.Group();
+  if (!gltf) {
+    // Graceful fallback if a background-loaded human hasn't finished streaming yet
+    const fb = cloneCast(key, scale);
+    g.add(fb);
+    return { root: g, mixer: null, actions: {}, play: () => {}, isSkinned: false };
+  }
+  const model = SkeletonUtils.clone(gltf.scene);
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      o.frustumCulled = false;
+    }
+  });
+  model.scale.setScalar(scale);
+  g.add(model);
+
+  const mixer = new THREE.AnimationMixer(model);
+  const actions = {};
+  for (const clip of (gltf.animations || [])) {
+    actions[clip.name] = mixer.clipAction(clip);
+  }
+  let currentName = null;
+  let currentAction = null;
+
+  function play(name, fade = 0.14, rate = timeScale, loopOnce = false) {
+    const next = actions[name] || actions.Walk || actions.Idle || Object.values(actions)[0];
+    if (!next || name === currentName) {
+      if (currentAction) currentAction.timeScale = rate;
+      return;
+    }
+    next.reset();
+    next.timeScale = rate;
+    next.setLoop(loopOnce ? THREE.LoopOnce : THREE.LoopRepeat, loopOnce ? 1 : Infinity);
+    next.clampWhenFinished = loopOnce;
+    next.play();
+    if (currentAction && currentAction !== next) {
+      currentAction.crossFadeTo(next, fade, false);
+    }
+    currentName = name;
+    currentAction = next;
+  }
+
+  const startClip = actions[defaultClip] ? defaultClip : (actions.Walk ? 'Walk' : Object.keys(actions)[0]);
+  if (startClip) {
+    play(startClip, 0, timeScale, false);
+    if (currentAction && currentAction.getClip().duration > 0) {
+      currentAction.time = Math.random() * currentAction.getClip().duration;
+    }
+  }
+  return { root: g, mixer, actions, play, isSkinned: true };
 }
 
 function makeFlyingSeagull() {
@@ -576,9 +632,9 @@ function makeGlowSprite(color, size) {
 }
 
 // ---------------------------------------------------------------------------
-// Player
+// Player (Skinned MPFB2 human with Run / Jump / Duck / Punch / Idle clips)
 // ---------------------------------------------------------------------------
-let playerModel = null;
+let playerRig = null;
 const playerGroup = new THREE.Group();
 scene.add(playerGroup);
 
@@ -595,22 +651,26 @@ rushLight.position.set(0, 1.4, 0.5);
 playerGroup.add(rushLight);
 
 // ---------------------------------------------------------------------------
-// Background sidewalk crowd (using the new custom Dublin cast!)
+// Background sidewalk crowd (realistic skinned MPFB2 Dubliners!)
 // ---------------------------------------------------------------------------
 const crowd = [];
-const SIDEWALK_CAST = ['pedestrian_elder', 'pedestrian_diverse', 'nightout_crew', 'gaa_pub_fan'];
+const SIDEWALK_INITIAL = ['pedestrian_elder', 'pedestrian_diverse'];
+const SIDEWALK_EXTRA = ['crowd_old_woman', 'crowd_asian_man', 'crowd_builder', 'crowd_jogger', 'crowd_asian_woman'];
+
+function addCrowdMember(key) {
+  const h = cloneHuman(key, 'Walk', 0.96 + Math.random() * 0.08, 0.85 + Math.random() * 0.25);
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  h.root.position.set(side * (4.95 + Math.random() * 1.15), 0, 8 - Math.random() * 120);
+  h.root.rotation.y = dir > 0 ? 0 : Math.PI;
+  scene.add(h.root);
+  crowd.push({ root: h.root, mixer: h.mixer, isSkinned: h.isSkinned, dir, walk: 1.0 + Math.random() * 0.45, phase: Math.random() * 6.28 });
+}
+
 function spawnCrowd() {
-  const n = LOW ? 8 : 16;
+  const n = LOW ? 4 : 8;
   for (let i = 0; i < n; i++) {
-    const key = SIDEWALK_CAST[i % SIDEWALK_CAST.length];
-    const root = cloneCast(key, 0.94 + Math.random() * 0.12);
-    const side = Math.random() < 0.5 ? -1 : 1;
-    const dir = Math.random() < 0.5 ? 1 : -1;
-    root.position.set(side * (4.9 + Math.random() * 1.2), 0, 8 - Math.random() * 120);
-    // Upright facing travel direction (+Z towards camera if dir>0, -Z down street if dir<0)
-    root.rotation.y = dir > 0 ? 0 : Math.PI;
-    scene.add(root);
-    crowd.push({ root, dir, walk: 1.0 + Math.random() * 0.5, phase: Math.random() * 6.28 });
+    addCrowdMember(SIDEWALK_INITIAL[i % SIDEWALK_INITIAL.length]);
   }
 }
 
@@ -837,34 +897,49 @@ window.HSD.triggerAction = triggerAction;
 // ---------------------------------------------------------------------------
 // Obstacles & 5-Lane Tetris Wave Spawner
 // ---------------------------------------------------------------------------
+const HUMAN_OBSTACLE_CLIPS = {
+  pedestrian_elder: 'Walk',
+  pedestrian_diverse: 'Walk',
+  tracksuit_lad: 'Walk',
+  gaa_pub_fan: 'Walk',
+  nightout_crew: 'Walk',
+  delivery_ebike: 'Ride',
+  busker_musician: 'Strum'
+};
+
 function buildObstacleGroup(typeId) {
   const mixers = [];
   let g;
+  let isSkinned = false;
   if (typeId === 'seagull_fly') {
     const s = makeFlyingSeagull();
     s.root.position.y = 1.58;
     g = new THREE.Group();
     g.add(s.root);
     if (s.mixer) mixers.push(s.mixer);
+  } else if (HUMAN_OBSTACLE_CLIPS[typeId]) {
+    const clip = HUMAN_OBSTACLE_CLIPS[typeId];
+    const h = cloneHuman(typeId, clip, 1.0, typeId === 'delivery_ebike' ? 1.3 : 1.0);
+    g = h.root;
+    isSkinned = h.isSkinned;
+    if (h.mixer) mixers.push(h.mixer);
   } else if (typeId === 'horse_carriage') {
     g = cloneCast('horse_carriage', 0.96);
   } else if (typeId === 'horse_poop') {
     g = cloneCast('horse_poop', 1.15);
   } else if (typeId === 'seagull_eating') {
     g = cloneCast('seagull_eating', 1.15);
-  } else if (typeId === 'delivery_ebike') {
-    g = cloneCast('delivery_ebike', 1.0);
   } else if (typeId === 'street_sleeper') {
     g = cloneCast('street_sleeper', 1.0);
   } else {
     g = cloneCast(typeId, 1.0);
   }
-  return { group: g, mixers };
+  return { group: g, mixers, isSkinned };
 }
 
 function addObstacleAt(typeId, laneVal, zPos, occupiedLanes = null, canShift = false) {
   const type = OBSTACLE_TYPES[typeId];
-  const { group, mixers } = buildObstacleGroup(typeId);
+  const { group, mixers, isSkinned } = buildObstacleGroup(typeId);
   group.position.set(laneVal * LANE_W, 0, zPos);
   scene.add(group);
 
@@ -876,6 +951,7 @@ function addObstacleAt(typeId, laneVal, zPos, occupiedLanes = null, canShift = f
     type,
     group,
     mixers,
+    isSkinned,
     lane: laneVal,
     lanes: occupiedLanes || [Math.round(laneVal)],
     z: zPos,
@@ -1044,8 +1120,12 @@ function updateCrowd(dt, dz) {
   const t = performance.now() * 0.001;
   for (const c of crowd) {
     c.root.position.z += dz + c.dir * c.walk * dt;
-    c.root.position.y = Math.abs(Math.sin(t * 5 + c.phase)) * 0.045;
-    c.root.rotation.z = Math.sin(t * 5 + c.phase) * 0.03;
+    if (c.mixer) {
+      c.mixer.update(dt);
+    } else {
+      c.root.position.y = Math.abs(Math.sin(t * 5 + c.phase)) * 0.045;
+      c.root.rotation.z = Math.sin(t * 5 + c.phase) * 0.03;
+    }
     if (c.root.position.z > 12) c.root.position.z -= 135 + Math.random() * 20;
     if (c.root.position.z < -140) c.root.position.z += 140;
   }
@@ -1082,6 +1162,10 @@ function update(dt) {
       if (seg.position.z > SEG_LEN + 12) seg.position.z -= SEG_COUNT * SEG_LEN;
     }
     updateCrowd(dt, dz);
+    if (playerRig && playerRig.mixer) {
+      playerRig.play('Idle', 0.2, 0.9, false);
+      playerRig.mixer.update(dt);
+    }
     camera.position.set(Math.sin(time * 0.25) * 1.4, 2.2 + Math.sin(time * 0.4) * 0.12, 5.0);
     camera.lookAt(0, 1.5, -20);
     updateLightPools();
@@ -1142,17 +1226,29 @@ function update(dt) {
     if (comboTimer <= 0) combo = 1;
   }
 
-  // Procedural upright walk bob & punch lunge for player_dublin.glb
+  // Real skeletal animation state machine for skinned MPFB2 player_dublin.glb!
   player.walkPhase += dt * (6.5 + activeSpeed * 0.55);
-  if (playerModel) {
+  if (playerRig) {
     const ducking = player.duckTimer > 0;
     const punching = player.punchTimer > 0;
-    const lean = (player.lane - player.targetLane) * 0.28;
-    const bob = player.y > 0.08 ? 0 : Math.abs(Math.sin(player.walkPhase)) * 0.07;
-    playerGroup.position.set(player.x, player.y + bob, 0);
-    playerGroup.rotation.set(ducking ? -0.55 : 0, 0, lean + Math.sin(player.walkPhase) * 0.035);
-    playerGroup.scale.set(1, ducking ? 0.62 : 1, 1);
-    playerModel.position.z = punching ? -Math.sin((player.punchTimer / 0.32) * Math.PI) * 0.42 : 0;
+    const jumping = player.y > 0.08;
+    const lean = (player.lane - player.targetLane) * 0.24;
+    if (playerRig.mixer) {
+      if (punching) playerRig.play('Punch', 0.06, 1.8, false);
+      else if (ducking) playerRig.play('Duck', 0.08, 1.2, false);
+      else if (jumping) playerRig.play('Jump', 0.08, 1.0, false);
+      else playerRig.play('Run', 0.12, 0.65 + activeSpeed / 11, false);
+      playerRig.mixer.update(dt);
+      playerGroup.position.set(player.x, player.y, 0);
+      playerGroup.rotation.set(0, 0, lean);
+      playerGroup.scale.set(1, 1, 1);
+      playerRig.root.position.z = punching ? -Math.sin((player.punchTimer / 0.32) * Math.PI) * 0.28 : 0;
+    } else {
+      const bob = jumping ? 0 : Math.abs(Math.sin(player.walkPhase)) * 0.07;
+      playerGroup.position.set(player.x, player.y + bob, 0);
+      playerGroup.rotation.set(ducking ? -0.55 : 0, 0, lean);
+      playerGroup.scale.set(1, ducking ? 0.62 : 1, 1);
+    }
     playerGroup.visible = !(player.invulnTimer > 0 && Math.floor(performance.now() / 80) % 2 === 0);
   }
 
@@ -1204,7 +1300,7 @@ function update(dt) {
     ob.z += dz + extraSpeed * dt;
     ob.group.position.z = ob.z;
 
-    // Upright procedural walk bob & sway
+    // Smooth motion: skinned MPFB2 humans use real skeletal animation; props use subtle procedural motion
     if (ob.type.id === 'seagull_fly') {
       ob.group.position.y = Math.sin(time * 5 + ob.phase) * 0.12;
       ob.group.rotation.z = Math.sin(time * 3 + ob.phase) * 0.14;
@@ -1212,8 +1308,9 @@ function update(dt) {
       ob.group.rotation.x = Math.max(0, Math.sin(time * 8 + ob.phase)) * 0.16;
     } else if (ob.type.id === 'horse_carriage') {
       ob.group.position.y = Math.abs(Math.sin(time * 6 + ob.phase)) * 0.04;
-    } else if (ob.type.id === 'street_sleeper' || ob.type.id === 'horse_poop') {
+    } else if (ob.isSkinned || ob.type.id === 'street_sleeper' || ob.type.id === 'horse_poop') {
       ob.group.position.y = 0;
+      ob.group.rotation.z = 0;
     } else {
       ob.group.position.y = Math.abs(Math.sin(time * 5.5 + ob.phase)) * 0.055;
       ob.group.rotation.z = Math.sin(time * 5.5 + ob.phase) * 0.035;
@@ -1402,7 +1499,7 @@ muteBtn.addEventListener('click', () => {
 pauseBtn.addEventListener('click', togglePause);
 
 // ---------------------------------------------------------------------------
-// Boot — Load HDRI, paving, facades, props & ALL 12 Blender Dublin cast GLBs
+// Boot — Fast initial load (core humans + props), then stream remaining MPFB2 cast
 // ---------------------------------------------------------------------------
 startBtn.disabled = true;
 startBtn.textContent = 'Loading Dublin Cast…';
@@ -1410,20 +1507,43 @@ manager.onProgress = (_url, loaded, total) => {
   if (!ready) startBtn.textContent = `Loading Henry Street… ${Math.round((loaded / total) * 100)}%`;
 };
 
-const CAST_KEYS = [
-  'player_dublin',
-  'pedestrian_elder',
-  'pedestrian_diverse',
-  'tracksuit_lad',
-  'gaa_pub_fan',
-  'nightout_crew',
-  'delivery_ebike',
-  'busker_musician',
+const PROP_CAST_KEYS = [
   'street_sleeper',
   'horse_carriage',
   'horse_poop',
   'seagull_eating'
 ];
+
+const INITIAL_HUMAN_KEYS = [
+  'player_dublin',
+  'pedestrian_elder',
+  'pedestrian_diverse',
+  'tracksuit_lad'
+];
+
+const LAZY_HUMAN_KEYS = [
+  'busker_musician',
+  'gaa_pub_fan',
+  'delivery_ebike',
+  'nightout_crew',
+  'crowd_old_woman',
+  'crowd_asian_man',
+  'crowd_builder',
+  'crowd_jogger',
+  'crowd_asian_woman'
+];
+
+async function preloadRemainingHumans() {
+  for (const key of LAZY_HUMAN_KEYS) {
+    const gltf = await loadGLTF(`assets/humans/${key}.glb`);
+    if (gltf) {
+      assets.humans[key] = gltf;
+      if (key.startsWith('crowd_') && (!LOW || crowd.length < 7)) {
+        addCrowdMember(key);
+      }
+    }
+  }
+}
 
 async function boot() {
   const facadeKeys = Object.keys(FACADES);
@@ -1438,7 +1558,8 @@ async function boot() {
     loadGLTF('assets/models/chicken_roll.glb'),
     loadGLTF('assets/models/spice_bag.glb'),
     ...facadeKeys.map((k) => loadTex(FACADES[k].file)),
-    ...CAST_KEYS.map((k) => loadGLTF(`assets/cast/${k}.glb`))
+    ...PROP_CAST_KEYS.map((k) => loadGLTF(`assets/cast/${k}.glb`)),
+    ...INITIAL_HUMAN_KEYS.map((k) => loadGLTF(`assets/humans/${k}.glb`))
   ]);
 
   let idx = 0;
@@ -1453,7 +1574,9 @@ async function boot() {
   const spiceBag = baseResults[idx++];
   const facadeTexs = baseResults.slice(idx, idx + facadeKeys.length);
   idx += facadeKeys.length;
-  const castGltfs = baseResults.slice(idx, idx + CAST_KEYS.length);
+  const propGltfs = baseResults.slice(idx, idx + PROP_CAST_KEYS.length);
+  idx += PROP_CAST_KEYS.length;
+  const humanGltfs = baseResults.slice(idx, idx + INITIAL_HUMAN_KEYS.length);
 
   if (hdr) {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
@@ -1493,22 +1616,26 @@ async function boot() {
   assets.spiceBag = prep(spiceBag);
   assets.stork = stork;
 
-  CAST_KEYS.forEach((k, i) => {
-    assets.cast[k] = prep(castGltfs[i]);
+  PROP_CAST_KEYS.forEach((k, i) => {
+    assets.cast[k] = prep(propGltfs[i]);
+  });
+  INITIAL_HUMAN_KEYS.forEach((k, i) => {
+    if (humanGltfs[i]) assets.humans[k] = humanGltfs[i];
   });
 
   buildRoad(diff, nor, rough);
   buildStreetWorld();
   spawnCrowd();
 
-  // Player faces DOWN Henry Street (away from camera)
-  playerModel = cloneCast('player_dublin', 1.0);
-  playerModel.rotation.y = Math.PI;
-  playerGroup.add(playerModel);
+  // Player faces DOWN Henry Street (away from camera) with skeletal Run/Jump/Duck/Punch/Idle!
+  playerRig = cloneHuman('player_dublin', 'Idle', 1.0, 1.0);
+  playerRig.root.rotation.y = Math.PI;
+  playerGroup.add(playerRig.root);
 
   ready = true;
   startBtn.disabled = false;
   startBtn.textContent = 'Hit Henry Street';
+  preloadRemainingHumans();
   if (params.has('autostart')) resetGame();
 }
 boot();

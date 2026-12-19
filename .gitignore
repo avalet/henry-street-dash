@@ -4,3 +4,4 @@ Thumbs.db
 blender/*.blend
 blender/*.blend1
 unity_export/
+_vendor/
