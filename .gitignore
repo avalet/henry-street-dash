@@ -1,3 +1,6 @@
 .DS_Store
 Thumbs.db
 *.log
+blender/*.blend
+blender/*.blend1
+unity_export/

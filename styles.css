@@ -224,6 +224,28 @@ body {
   transition: opacity 0.25s ease;
 }
 
+.overlay.cinematic {
+  background: linear-gradient(180deg, rgba(4, 6, 12, 0.15) 0%, rgba(4, 6, 12, 0.35) 45%, rgba(4, 6, 12, 0.88) 100%);
+  backdrop-filter: none;
+  justify-content: flex-end;
+  padding-bottom: 36px;
+}
+
+.overlay.cinematic .title {
+  background: none;
+  -webkit-text-fill-color: #ffffff;
+  font-family: 'Arial Black', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.8);
+  filter: none;
+}
+
+.overlay.cinematic .eyebrow {
+  background: rgba(0, 0, 0, 0.45);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #f1f5f9;
+}
+
 .overlay.has-art {
   background: linear-gradient(180deg, rgba(7, 11, 20, 0.62) 0%, rgba(7, 11, 20, 0.88) 72%, rgba(7, 11, 20, 0.96) 100%);
 }
