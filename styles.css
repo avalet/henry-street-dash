@@ -304,10 +304,84 @@ body {
   outline-offset: -5px;
 }
 
+/* Win95 Top Progressive Encounter Discovery Banner (sits cleanly above horizon) */
+.encounter-banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  width: min(460px, calc(100% - 20px));
+  background: #ffffe1;
+  border-top: 2px solid var(--win-light);
+  border-left: 2px solid var(--win-light);
+  border-right: 2px solid var(--win-dark);
+  border-bottom: 2px solid var(--win-dark);
+  box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.45);
+  z-index: 7;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.encounter-banner.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.enc-title-bar {
+  background: linear-gradient(90deg, var(--win-navy) 0%, var(--win-azure) 100%);
+  color: #ffffff;
+  padding: 2px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.enc-badge {
+  font-family: var(--gaelic);
+  color: #fde047;
+}
+
+.enc-action {
+  background: #ffffe1;
+  color: #800000;
+  padding: 1px 5px;
+  border: 1px solid #000;
+  font-family: var(--ui-sans);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.enc-body {
+  padding: 5px 10px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  text-align: center;
+}
+
+.enc-name {
+  font-family: var(--gaelic);
+  font-size: 14px;
+  color: #000080;
+}
+
+.enc-desc {
+  font-family: var(--ui-sans);
+  font-size: 12px;
+  color: #111;
+}
+
 /* Spice Bag Rush Meter (Win95 Progress Bar!) */
 .rush-bar-wrap {
   position: absolute;
-  top: 12px;
+  top: 62px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--win-face);

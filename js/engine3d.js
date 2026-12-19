@@ -29,6 +29,10 @@ const heartsEl = document.getElementById('heartsVal');
 const waveEl = document.getElementById('waveVal');
 const rushWrap = document.getElementById('rushWrap');
 const rushFill = document.getElementById('rushFill');
+const encBanner = document.getElementById('encounterBanner');
+const encName = document.getElementById('encName');
+const encAction = document.getElementById('encAction');
+const encDesc = document.getElementById('encDesc');
 const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlayTitle');
 const overlaySub = document.getElementById('overlaySub');
@@ -631,16 +635,56 @@ const OBSTACLE_TYPES = {
 const PUNCH_QUIPS = ['EXCUSE ME!', "G'WAY!", 'NOT TODAY!', 'SOZ PAL!', 'MOVE IT!', 'FAIR PLAY!'];
 const HIT_QUIPS = ['ME ROLL!!', 'WATCH IT PAL!', 'AWRIGHT?!', 'OI, CAREFUL!'];
 
+// Progressive introduction schedule (so players have time to learn each character!)
+const INTRO_SCHEDULE = [
+  { at: 0, id: 'shoppers', types: ['pedestrian_elder', 'pedestrian_diverse'], name: 'Dublin Shoppers', action: 'WEAVE / PUNCH (F)', desc: 'Weave into open gaps or press F to shove past.' },
+  { at: 25, id: 'tracksuit_lad', types: ['tracksuit_lad'], name: 'Tracksuit Lads', action: 'MAY SIDESTEP • PUNCH (F)', desc: 'All-grey hoodies — watch for sudden lane hops!' },
+  { at: 55, id: 'seagull_eating', types: ['seagull_eating'], name: 'Chip-Eating Seagull', action: 'JUMP (↑ / SPACE)', desc: 'Pecking chips on the pavement — leap right over.' },
+  { at: 85, id: 'busker_musician', types: ['busker_musician'], name: 'Henry St Busker', action: 'WEAVE / JUMP', desc: 'Playing tunes with amp & coin case.' },
+  { at: 120, id: 'gaa_pub_fan', types: ['gaa_pub_fan'], name: 'GAA Fan w/ Pint', action: 'WEAVE / PUNCH (F)', desc: 'Mind the Guinness! May sway sideways.' },
+  { at: 155, id: 'delivery_ebike', types: ['delivery_ebike'], name: 'Deliveroo E-Bike', action: 'DODGE / PUNCH (F)', desc: 'Fast & weaving across lanes — listen for the bell!' },
+  { at: 190, id: 'seagull_fly', types: ['seagull_fly'], name: 'Dive-Bombing Seagull', action: 'DUCK (↓) / PUNCH (F)', desc: 'Swooping at head height after your roll!' },
+  { at: 230, id: 'nightout_crew', types: ['nightout_crew'], name: 'Night-Out Crew', action: 'WEAVE / PUNCH (F)', desc: 'Unpredictable movers on Henry Street!' },
+  { at: 270, id: 'street_sleeper', types: ['street_sleeper'], name: 'Street Sleeper', action: 'OUTER LANES • JUMP', desc: 'Resting along the kerb — keep left/right clear or hop.' },
+  { at: 315, id: 'horse_carriage', types: ['horse_carriage', 'horse_poop'], name: 'Horse & Carriage', action: 'WEAVE 2 LANES • JUMP POOP', desc: 'Blocks two lanes and leaves droppings behind!' }
+];
+
+const shownIntros = new Set();
+let unlockedTypes = new Set(['pedestrian_elder', 'pedestrian_diverse']);
+let pendingShowcase = null;
+let bannerTimer = 0;
+
+function showEncounterBanner(entry) {
+  if (!encBanner) return;
+  encName.textContent = entry.name;
+  encAction.textContent = `[${entry.action}]`;
+  encDesc.textContent = entry.desc;
+  encBanner.classList.add('visible');
+  bannerTimer = 4.6;
+}
+
+function checkProgressiveUnlocks() {
+  for (const entry of INTRO_SCHEDULE) {
+    if (distance >= entry.at && !shownIntros.has(entry.id)) {
+      shownIntros.add(entry.id);
+      entry.types.forEach((t) => unlockedTypes.add(t));
+      showEncounterBanner(entry);
+      if (entry.at > 0) pendingShowcase = entry.types[0];
+      break;
+    }
+  }
+}
+
 let bestScore = Number(localStorage.getItem('hsd_best_v5') || 0);
 bestEl.textContent = `${bestScore} m`;
 
 let ready = false;
 let state = 'menu';
 let distance = 0;
-let worldSpeed = 6.5; // Slower tactical Tetris-like pace
-const MAX_SPEED = 13.2;
+let worldSpeed = 4.2; // Gentle slower opening pace
+const MAX_SPEED = 11.5;
 let waveCount = 1;
-let spawnTimer = 0.8;
+let spawnTimer = 1.1;
 let shakeTime = 0;
 let hitStop = 0;
 let flashRed = 0;
@@ -717,9 +761,15 @@ function resetGame() {
   if (!ready) return;
   clearEntities();
   distance = 0;
-  worldSpeed = 6.5;
+  worldSpeed = 4.2;
   waveCount = 1;
-  spawnTimer = 0.65;
+  spawnTimer = 1.0;
+  shownIntros.clear();
+  unlockedTypes = new Set(['pedestrian_elder', 'pedestrian_diverse']);
+  pendingShowcase = null;
+  bannerTimer = 0;
+  if (encBanner) encBanner.classList.remove('visible');
+  checkProgressiveUnlocks();
   shakeTime = 0;
   hitStop = 0;
   flashRed = 0;
@@ -842,56 +892,77 @@ function addObstacleAt(typeId, laneVal, zPos, occupiedLanes = null, canShift = f
 }
 
 function spawnWave() {
-  // Progressive Tetris difficulty: 2 blocked lanes -> 3 -> 4 (always >= 1 gap!)
+  // Gentle progressive Tetris density: 1-2 lanes early, 2-3 mid, 3-4 later (always >= 1 open gap!)
   waveCount = 1 + Math.floor(distance / 85);
   let targetFill = 2;
-  if (distance >= 320) targetFill = 4;
-  else if (distance >= 120) targetFill = 3;
-  else if (Math.random() < 0.3) targetFill = 3;
+  if (distance < 60) targetFill = Math.random() < 0.45 ? 1 : 2;
+  else if (distance < 200) targetFill = Math.random() < 0.45 ? 2 : 3;
+  else targetFill = Math.random() < 0.5 ? 3 : 4;
 
   // Always reserve at least 1 completely open gap lane
   const openLane = ALL_LANES[Math.floor(Math.random() * ALL_LANES.length)];
   const freeLanes = ALL_LANES.filter((l) => l !== openLane);
 
-  const moverChance = Math.min(0.65, 0.14 + distance / 700);
+  const moverChance = Math.min(0.62, 0.08 + distance / 750);
   const used = new Set();
 
-  // Chance to spawn the iconic Dublin Horse & Carriage spanning 2 adjacent lanes + poop behind!
-  const carriagePairs = [
-    [-2, -1], [-1, 0], [0, 1], [1, 2]
-  ].filter(([a, b]) => freeLanes.includes(a) && freeLanes.includes(b));
-
-  if (carriagePairs.length > 0 && Math.random() < 0.24 && targetFill >= 2) {
-    const [a, b] = carriagePairs[Math.floor(Math.random() * carriagePairs.length)];
-    addObstacleAt('horse_carriage', (a + b) / 2, SPAWN_Z, [a, b], false);
-    used.add(a);
-    used.add(b);
-    // Drop a horse poop jump hazard behind it!
-    addObstacleAt('horse_poop', Math.random() < 0.5 ? a : b, SPAWN_Z + 5.8, null, false);
+  // If a brand-new encounter just unlocked, showcase it first in this wave!
+  if (pendingShowcase) {
+    const scType = pendingShowcase;
+    pendingShowcase = null;
+    if (scType === 'horse_carriage') {
+      const pairs = [[-2, -1], [-1, 0], [0, 1], [1, 2]].filter(([a, b]) => freeLanes.includes(a) && freeLanes.includes(b));
+      if (pairs.length > 0) {
+        const [a, b] = pairs[Math.floor(Math.random() * pairs.length)];
+        addObstacleAt('horse_carriage', (a + b) / 2, SPAWN_Z, [a, b], false);
+        used.add(a);
+        used.add(b);
+        addObstacleAt('horse_poop', Math.random() < 0.5 ? a : b, SPAWN_Z + 5.8, null, false);
+      }
+    } else if (scType === 'street_sleeper') {
+      const outer = [-2, 2].filter((l) => freeLanes.includes(l));
+      if (outer.length > 0) {
+        const ol = outer[Math.floor(Math.random() * outer.length)];
+        addObstacleAt('street_sleeper', ol, SPAWN_Z, [ol], false);
+        used.add(ol);
+      }
+    } else {
+      const l = freeLanes[Math.floor(Math.random() * freeLanes.length)];
+      addObstacleAt(scType, l, SPAWN_Z, [l], OBSTACLE_TYPES[scType].mover);
+      used.add(l);
+    }
   }
 
-  // Maybe put a street sleeper respectfully on an outer kerb lane (-2 or +2)
-  const outerFree = [-2, 2].filter((l) => freeLanes.includes(l) && !used.has(l));
-  if (outerFree.length > 0 && used.size < targetFill && Math.random() < 0.3) {
-    const ol = outerFree[Math.floor(Math.random() * outerFree.length)];
-    addObstacleAt('street_sleeper', ol, SPAWN_Z, [ol], false);
-    used.add(ol);
+  // Chance to spawn Dublin Horse & Carriage once unlocked (315m+)
+  if (unlockedTypes.has('horse_carriage') && used.size === 0) {
+    const carriagePairs = [
+      [-2, -1], [-1, 0], [0, 1], [1, 2]
+    ].filter(([a, b]) => freeLanes.includes(a) && freeLanes.includes(b));
+
+    if (carriagePairs.length > 0 && Math.random() < 0.24 && targetFill >= 2) {
+      const [a, b] = carriagePairs[Math.floor(Math.random() * carriagePairs.length)];
+      addObstacleAt('horse_carriage', (a + b) / 2, SPAWN_Z, [a, b], false);
+      used.add(a);
+      used.add(b);
+      addObstacleAt('horse_poop', Math.random() < 0.5 ? a : b, SPAWN_Z + 5.8, null, false);
+    }
   }
 
-  const normalPool = [
-    'pedestrian_elder',
-    'pedestrian_diverse',
-    'tracksuit_lad',
-    'gaa_pub_fan',
-    'nightout_crew',
-    'delivery_ebike',
-    'busker_musician',
-    'seagull_eating',
-    'seagull_fly',
-    'horse_poop'
-  ];
+  // Street sleeper respectfully on outer kerb lanes once unlocked (270m+)
+  if (unlockedTypes.has('street_sleeper')) {
+    const outerFree = [-2, 2].filter((l) => freeLanes.includes(l) && !used.has(l));
+    if (outerFree.length > 0 && used.size < targetFill && Math.random() < 0.28) {
+      const ol = outerFree[Math.floor(Math.random() * outerFree.length)];
+      addObstacleAt('street_sleeper', ol, SPAWN_Z, [ol], false);
+      used.add(ol);
+    }
+  }
 
-  // Fill remaining Tetris slots
+  const normalPool = Array.from(unlockedTypes).filter(
+    (t) => t !== 'horse_carriage' && t !== 'street_sleeper'
+  );
+
+  // Fill remaining Tetris slots from unlocked cast only
   const candidates = freeLanes.filter((l) => !used.has(l)).sort(() => Math.random() - 0.5);
   for (const lane of candidates) {
     if (used.size >= targetFill) break;
@@ -1023,10 +1094,17 @@ function update(dt) {
   }
 
   const rushMult = rushTimer > 0 ? 1.45 : 1.0;
-  worldSpeed = Math.min(MAX_SPEED, worldSpeed + dt * 0.06); // Gentle ramp
+  worldSpeed = Math.min(MAX_SPEED, worldSpeed + dt * 0.042); // Gentle slower ramp
   const activeSpeed = worldSpeed * rushMult;
   const dz = activeSpeed * dt;
   distance += dz;
+
+  // Progressive discovery banner timer & unlocks
+  if (bannerTimer > 0) {
+    bannerTimer -= dt;
+    if (bannerTimer <= 0 && encBanner) encBanner.classList.remove('visible');
+  }
+  checkProgressiveUnlocks();
 
   if (Math.floor(distance) > bestScore) {
     bestScore = Math.floor(distance);
@@ -1085,7 +1163,7 @@ function update(dt) {
   gradePass.uniforms.damage.value = flashRed;
 
   // Slightly wider camera angle so all 5 lanes read like Tetris ahead!
-  const targetFov = rushTimer > 0 ? 64 : 56 + (worldSpeed - 6.5) * 0.35;
+  const targetFov = rushTimer > 0 ? 64 : 56 + Math.max(0, worldSpeed - 4.2) * 0.35;
   camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 5);
   camera.updateProjectionMatrix();
   const cbob = player.y > 0.1 ? 0 : Math.abs(Math.sin(player.walkPhase)) * 0.035;
@@ -1097,11 +1175,11 @@ function update(dt) {
   skyLight.position.set(player.x + 6, 18, 2);
   skyLight.target.position.set(player.x, 0, -8);
 
-  // Wave spawning (closer waves as difficulty rises for dense crowd feel!)
+  // Wave spawning (generous spacing early on, tightening gently with speed)
   spawnTimer -= dt;
   if (spawnTimer <= 0) {
     spawnWave();
-    spawnTimer = Math.max(1.25, 2.35 - (worldSpeed - 6.5) * 0.14) + Math.random() * 0.35;
+    spawnTimer = Math.max(1.45, 2.7 - (worldSpeed - 4.2) * 0.16) + Math.random() * 0.35;
   }
   if (rushTimer > 0) checkPunchHits(true);
 
@@ -1250,49 +1328,10 @@ function update(dt) {
 }
 
 // ---------------------------------------------------------------------------
-// 2D overlay: Win95/Gaelic-style crisp callout bubbles + popups
+// 2D overlay: non-blocking brief punch/pickup popups only (NO blocking labels!)
 // ---------------------------------------------------------------------------
 function drawFXOverlay() {
   fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
-  if (state === 'playing') {
-    for (const ob of obstacles) {
-      if (ob.knocked || ob.z < -34 || ob.z > -4.5) continue;
-      const yOff = ob.type.id === 'seagull_fly' ? 2.4
-        : ob.type.id === 'horse_carriage' ? 2.85
-        : ob.type.id === 'horse_poop' || ob.type.id === 'seagull_eating' || ob.type.id === 'street_sleeper' ? 1.05
-        : 2.2;
-      const sc = worldToScreen(new THREE.Vector3(ob.lane * LANE_W, yOff, ob.z));
-      if (!sc.visible) continue;
-      const hint = ob.type.id === 'horse_carriage' ? 'WEAVE!'
-        : ob.type.kind === 'high' ? 'DUCK / PUNCH'
-        : ob.type.kind === 'low' ? 'JUMP'
-        : 'PUNCH';
-      const fade = Math.min(1, (ob.z + 34) / 7);
-      fxCtx.save();
-      fxCtx.globalAlpha = fade;
-      fxCtx.font = '700 12px "Uncial Antiqua", Georgia, serif';
-      const label = ob.type.quote;
-      const w1 = fxCtx.measureText(label).width;
-      fxCtx.font = '700 10px "MS Sans Serif", Tahoma, sans-serif';
-      const w2 = fxCtx.measureText(hint).width;
-      const w = Math.max(w1, w2) + 20;
-      // Classic Win95 mini tooltip box
-      fxCtx.fillStyle = '#ffffe1';
-      fxCtx.fillRect(sc.x - w / 2, sc.y - 19, w, 36);
-      fxCtx.strokeStyle = '#000000';
-      fxCtx.lineWidth = 1.5;
-      fxCtx.strokeRect(sc.x - w / 2, sc.y - 19, w, 36);
-      fxCtx.fillStyle = '#000080';
-      fxCtx.textAlign = 'center';
-      fxCtx.textBaseline = 'middle';
-      fxCtx.font = '700 12px "Uncial Antiqua", Georgia, serif';
-      fxCtx.fillText(label, sc.x, sc.y - 6);
-      fxCtx.fillStyle = '#800000';
-      fxCtx.font = '700 10px "MS Sans Serif", Tahoma, sans-serif';
-      fxCtx.fillText(`[${hint}]`, sc.x, sc.y + 9);
-      fxCtx.restore();
-    }
-  }
   for (const p of popups) {
     fxCtx.save();
     fxCtx.globalAlpha = Math.max(0, Math.min(1, (p.life / p.maxLife) * 1.4));
