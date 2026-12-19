@@ -272,6 +272,7 @@ const RIGHT_SEQ = [
 
 const assets = { facades: {}, facades3d: {}, cast: {}, humans: {} };
 let luasMesh = null;
+let crossStreetGroup = null;
 let introTime = 0;
 let introBell1 = false;
 let introBell2 = false;
@@ -384,6 +385,40 @@ function buildRoad(diff, nor, rough) {
     strip.position.set((i + 0.5) * LANE_W, 0.009, -length / 2 + 20);
     scene.add(strip);
   }
+
+  // Perpendicular Luas Cross-Street (Abbey St / O'Connell St intersection at z = +3.4)
+  crossStreetGroup = new THREE.Group();
+  const crossRoad = new THREE.Mesh(
+    new THREE.PlaneGeometry(140, 12.5),
+    new THREE.MeshStandardMaterial({
+      map: diff,
+      normalMap: nor,
+      roughnessMap: rough,
+      roughness: 0.42,
+      metalness: 0.08,
+      color: 0x8e939c
+    })
+  );
+  crossRoad.rotation.x = -Math.PI / 2;
+  crossRoad.position.set(0, 0.012, 3.4);
+  crossRoad.receiveShadow = true;
+  crossStreetGroup.add(crossRoad);
+
+  // Gleaming steel Luas tram rails embedded along the perpendicular cross-street
+  const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.92, roughness: 0.22 });
+  for (const rz of [2.68, 4.12]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(140, 0.04, 0.09), railMat);
+    rail.position.set(0, 0.025, rz);
+    crossStreetGroup.add(rail);
+  }
+  // Subtle yellow Luas crossing tactile hazard strips along Henry St entrance edge
+  const kerbYellow = new THREE.MeshStandardMaterial({ color: 0xd4a017, roughness: 0.65 });
+  const stripEdge = new THREE.Mesh(new THREE.PlaneGeometry(STREET_HALF * 2, 0.35), kerbYellow);
+  stripEdge.rotation.x = -Math.PI / 2;
+  stripEdge.position.set(0, 0.018, 1.35);
+  crossStreetGroup.add(stripEdge);
+
+  scene.add(crossStreetGroup);
 }
 
 const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 0.8 });
@@ -451,7 +486,8 @@ function buildStreetWorld() {
   for (let i = 0; i < SEG_COUNT; i++) {
     const seg = new THREE.Group();
     seg.userData.lights = [];
-    seg.position.z = 10 - i * SEG_LEN;
+    // First building block starts cleanly AFTER the perpendicular Luas cross-street (at z = -3.0)!
+    seg.position.z = -14 - i * SEG_LEN;
     buildFacadeSide(seg, -1, LEFT_SEQ[i % LEFT_SEQ.length]);
     buildFacadeSide(seg, 1, RIGHT_SEQ[i % RIGHT_SEQ.length]);
     scene.add(seg);
@@ -855,13 +891,22 @@ function resetGame() {
   playerGroup.position.set(0, 0, 0);
   playerGroup.rotation.set(0, 0, 0);
 
+  // Reset street buildings & perpendicular Luas cross-street back to the intersection!
+  streetSegments.forEach((seg, i) => {
+    seg.position.z = -14 - i * SEG_LEN;
+  });
+  if (crossStreetGroup) {
+    crossStreetGroup.visible = true;
+    crossStreetGroup.position.z = 0;
+  }
+
   prepopulateInitialCrowd();
 
   goStats.style.display = 'none';
   overlay.classList.add('hidden');
   updateHUD();
 
-  // Start with the iconic Dublin Luas drop-off intro cutscene!
+  // Start with the iconic Dublin Luas drop-off intro cutscene on the perpendicular cross-street!
   if (luasMesh) {
     state = 'intro';
     introTime = 0;
@@ -869,7 +914,8 @@ function resetGame() {
     introBell2 = false;
     playerGroup.visible = false;
     luasMesh.visible = true;
-    luasMesh.position.set(32, 0, -4.0);
+    // Luas runs on the perpendicular tracks at z = +3.4 (between camera and player at z = 0!)
+    luasMesh.position.set(34, 0, 3.4);
     Audio.sfxLuasBell();
   } else {
     state = 'playing';
@@ -1188,23 +1234,22 @@ function update(dt) {
 
   if (!ready) return;
 
-  // --- DUBLIN LUAS RED LINE DROP-OFF INTRO CUTSCENE ---
+  // --- DUBLIN LUAS RED LINE DROP-OFF INTRO CUTSCENE (Perpendicular Cross-Street!) ---
   if (state === 'intro') {
     introTime += dt;
-    // Animate crowd idling/walking slightly down the street while waiting
     for (const ob of obstacles) for (const m of ob.mixers) m.update(dt * 0.5);
     updateCrowd(dt, 0);
     updateLightPools();
 
-    // Phase 1 (0 -> 1.75s): Luas glides in from RIGHT (+32) to LEFT and stops at x=0
+    // Phase 1 (0 -> 1.75s): Luas glides in along perpendicular cross-street (z = +3.4) from RIGHT (+34) to x = 0
     if (introTime < 1.75) {
       const t = introTime / 1.75;
       const easeOut = 1 - Math.pow(1 - t, 3);
-      luasMesh.position.x = 32 * (1 - easeOut);
-      camera.position.set(2.4, 2.9, 9.4);
-      camera.lookAt(0, 1.8, -4.0);
+      luasMesh.position.x = 34 * (1 - easeOut);
+      camera.position.set(1.8, 2.7, 12.2);
+      camera.lookAt(0, 1.7, 1.5);
     } else if (introTime < 2.65) {
-      // Phase 2 (1.75 -> 2.65s): Luas stopped at Henry St! You step out in front of it!
+      // Phase 2 (1.75 -> 2.65s): Luas stops at Henry St! Player steps off on the OTHER (far) side of the Luas (z = 0)!
       luasMesh.position.x = 0;
       if (!introBell1 && introTime > 1.82) {
         introBell1 = true;
@@ -1217,32 +1262,32 @@ function update(dt) {
           playerRig.mixer.update(dt);
         }
       }
-      camera.position.set(2.4, 2.9, 9.4);
-      camera.lookAt(0, 1.7, -3.5);
+      camera.position.set(1.8, 2.7, 12.2);
+      camera.lookAt(0, 1.65, 1.0);
     } else if (introTime < 4.55) {
-      // Phase 3 (2.65 -> 4.55s): Luas leaves to the LEFT (-36), camera zooms smoothly behind player!
+      // Phase 3 (2.65 -> 4.55s): Luas pulls away to the LEFT (-38), REVEALING the player on the far side,
+      // while the camera smoothly zooms forward across the tracks into chase view!
       if (!introBell2) {
         introBell2 = true;
         Audio.sfxLuasBell();
       }
       const t = (introTime - 2.65) / 1.9;
       const easeIn = t * t * t;
-      luasMesh.position.x = -36 * easeIn;
+      luasMesh.position.x = -38 * easeIn;
 
       const camEase = t * t * (3 - 2 * t);
       camera.position.set(
-        2.4 * (1 - camEase),
-        2.9 + (2.65 - 2.9) * camEase,
-        9.4 + (5.2 - 9.4) * camEase
+        1.8 * (1 - camEase),
+        2.7 + (2.65 - 2.7) * camEase,
+        12.2 + (5.2 - 12.2) * camEase
       );
-      camera.lookAt(0, 1.7 + (1.3 - 1.7) * camEase, -3.5 + (-16 + 3.5) * camEase);
+      camera.lookAt(0, 1.65 + (1.3 - 1.65) * camEase, 1.0 + (-16 - 1.0) * camEase);
 
       if (playerRig && playerRig.mixer) {
         playerRig.play(t > 0.55 ? 'Run' : 'Idle', 0.2, 0.9, false);
         playerRig.mixer.update(dt);
       }
     } else {
-      // Hand off seamlessly to live gameplay!
       luasMesh.visible = false;
       playerGroup.visible = true;
       state = 'playing';
@@ -1298,6 +1343,10 @@ function update(dt) {
   for (const seg of streetSegments) {
     seg.position.z += dz;
     if (seg.position.z > SEG_LEN + 12) seg.position.z -= SEG_COUNT * SEG_LEN;
+  }
+  if (crossStreetGroup && crossStreetGroup.visible) {
+    crossStreetGroup.position.z += dz;
+    if (crossStreetGroup.position.z > 24) crossStreetGroup.visible = false;
   }
   updateCrowd(dt, dz);
   updateLightPools();
