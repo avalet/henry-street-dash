@@ -141,14 +141,18 @@
     </div>
   </div>
 
-  <!-- Win95 Taskbar Controls Dock -->
+  <!-- Win95 Taskbar Controls Dock (Left thumb: steer | Right thumb: Jump/Duck/Punch) -->
   <div class="control-dock">
-    <div class="pad-group">
-      <button class="win-btn" onclick="window.HSD.triggerAction('left')">◀ Left</button>
-      <button class="win-btn" onclick="window.HSD.triggerAction('right')">Right ▶</button>
-      <button class="win-btn" onclick="window.HSD.triggerAction('jump')">▲ Jump</button>
-      <button class="win-btn" onclick="window.HSD.triggerAction('duck')">▼ Duck</button>
-      <button class="win-btn punch" onclick="window.HSD.triggerAction('punch')">💥 Punch (F)</button>
+    <div class="pad-row">
+      <div class="pad-group pad-left">
+        <button class="win-btn pad-steer" onclick="window.HSD.triggerAction('left')">◀ Left</button>
+        <button class="win-btn pad-steer" onclick="window.HSD.triggerAction('right')">Right ▶</button>
+      </div>
+      <div class="pad-group pad-right">
+        <button class="win-btn pad-action" onclick="window.HSD.triggerAction('jump')">▲ Jump</button>
+        <button class="win-btn pad-action" onclick="window.HSD.triggerAction('duck')">▼ Duck</button>
+        <button class="win-btn pad-action punch" onclick="window.HSD.triggerAction('punch')">💥 Punch (F)</button>
+      </div>
     </div>
     <div class="legend">
       <strong>Tip:</strong> Find the open gap across 5 lanes! Jump <strong>💩 Horse Poop</strong>, <strong>Buskers</strong> &amp; <strong>Eating Seagulls</strong> • Punch <strong>E-bikes</strong> &amp; <strong>Crowd</strong> • Duck <strong>Flying Gulls</strong>!

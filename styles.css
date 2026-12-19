@@ -560,7 +560,7 @@ body {
   color: #404040;
 }
 
-/* Win95 Bottom Control Dock (Taskbar style!) */
+/* Win95 Bottom Control Dock (Left thumb steer, Right thumb Jump/Duck/Punch!) */
 .control-dock {
   width: min(1090px, 100%);
   margin-top: 8px;
@@ -569,19 +569,39 @@ body {
   border-left: 2px solid var(--win-light);
   border-right: 2px solid var(--win-dark);
   border-bottom: 2px solid var(--win-dark);
-  padding: 5px 8px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.35);
+}
+
+.pad-row {
+  width: 100%;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.35);
+  gap: 8px;
 }
 
 .pad-group {
   display: flex;
   gap: 5px;
-  flex-wrap: wrap;
+  align-items: center;
+}
+
+.pad-left {
+  justify-content: flex-start;
+}
+
+.pad-right {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.pad-steer,
+.pad-action {
+  touch-action: manipulation;
 }
 
 .legend {
@@ -603,5 +623,22 @@ body {
   }
   .win-title-left {
     font-size: 12px;
+  }
+  .pad-row {
+    align-items: stretch;
+  }
+  .pad-steer,
+  .pad-action {
+    padding: 12px 10px;
+    font-size: 12px;
+    min-height: 46px;
+  }
+  .pad-right {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 5px;
+  }
+  .pad-right .punch {
+    grid-column: span 2;
   }
 }
