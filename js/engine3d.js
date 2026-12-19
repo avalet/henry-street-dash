@@ -654,7 +654,7 @@ playerGroup.add(rushLight);
 // Background sidewalk crowd (realistic skinned MPFB2 Dubliners!)
 // ---------------------------------------------------------------------------
 const crowd = [];
-const SIDEWALK_INITIAL = ['pedestrian_elder', 'pedestrian_diverse'];
+const SIDEWALK_INITIAL = ['pedestrian_elder', 'pedestrian_diverse', 'dublin_shopper'];
 const SIDEWALK_EXTRA = ['crowd_old_woman', 'crowd_asian_man', 'crowd_builder', 'crowd_jogger', 'crowd_asian_woman'];
 
 function addCrowdMember(key) {
@@ -664,11 +664,11 @@ function addCrowdMember(key) {
   h.root.position.set(side * (4.95 + Math.random() * 1.15), 0, 8 - Math.random() * 120);
   h.root.rotation.y = dir > 0 ? 0 : Math.PI;
   scene.add(h.root);
-  crowd.push({ root: h.root, mixer: h.mixer, isSkinned: h.isSkinned, dir, walk: 1.0 + Math.random() * 0.45, phase: Math.random() * 6.28 });
+  crowd.push({ root: h.root, mixer: h.mixer, isSkinned: h.isSkinned, dir, walk: 0.9 + Math.random() * 0.4, phase: Math.random() * 6.28 });
 }
 
 function spawnCrowd() {
-  const n = LOW ? 4 : 8;
+  const n = LOW ? 6 : 12;
   for (let i = 0; i < n; i++) {
     addCrowdMember(SIDEWALK_INITIAL[i % SIDEWALK_INITIAL.length]);
   }
@@ -680,7 +680,8 @@ function spawnCrowd() {
 const OBSTACLE_TYPES = {
   pedestrian_elder: { id: 'pedestrian_elder', quote: '"MIND YERSELF!"', kind: 'punchable', badgeColor: '#d6a56b', mover: false },
   pedestrian_diverse: { id: 'pedestrian_diverse', quote: '"OH EXCUSE ME!"', kind: 'punchable', badgeColor: '#f59e0b', mover: false },
-  tracksuit_lad: { id: 'tracksuit_lad', quote: '"HOWYA!"', kind: 'punchable', badgeColor: '#94a3b8', mover: true },
+  dublin_shopper: { id: 'dublin_shopper', quote: '"ONLY WENT IN FOR SOCKS!"', kind: 'punchable', badgeColor: '#0284c7', mover: false },
+  tracksuit_lad: { id: 'tracksuit_lad', quote: '"YUP BRO!"', kind: 'punchable', badgeColor: '#94a3b8', mover: true },
   gaa_pub_fan: { id: 'gaa_pub_fan', quote: '"UP THE DUBS!"', kind: 'punchable', badgeColor: '#22c55e', mover: true },
   nightout_crew: { id: 'nightout_crew', quote: '"OUTTA ME WAY HUN!"', kind: 'punchable', badgeColor: '#ec4899', mover: true },
   delivery_ebike: { id: 'delivery_ebike', quote: '"DELIVEROO! COMING THROUGH!"', kind: 'punchable', badgeColor: '#14b8a6', mover: true, fast: true },
@@ -697,20 +698,20 @@ const HIT_QUIPS = ['ME ROLL!!', 'WATCH IT PAL!', 'AWRIGHT?!', 'OI, CAREFUL!'];
 
 // Progressive introduction schedule (so players have time to learn each character!)
 const INTRO_SCHEDULE = [
-  { at: 0, id: 'shoppers', types: ['pedestrian_elder', 'pedestrian_diverse'], name: 'Dublin Shoppers', action: 'WEAVE / PUNCH (F)', desc: 'Weave into open gaps or press F to shove past.' },
-  { at: 25, id: 'tracksuit_lad', types: ['tracksuit_lad'], name: 'Tracksuit Lads', action: 'MAY SIDESTEP • PUNCH (F)', desc: 'All-grey hoodies — watch for sudden lane hops!' },
-  { at: 55, id: 'seagull_eating', types: ['seagull_eating'], name: 'Chip-Eating Seagull', action: 'JUMP (↑ / SPACE)', desc: 'Pecking chips on the pavement — leap right over.' },
-  { at: 85, id: 'busker_musician', types: ['busker_musician'], name: 'Henry St Busker', action: 'WEAVE / JUMP', desc: 'Playing tunes with amp & coin case.' },
-  { at: 120, id: 'gaa_pub_fan', types: ['gaa_pub_fan'], name: 'GAA Fan w/ Pint', action: 'WEAVE / PUNCH (F)', desc: 'Mind the Guinness! May sway sideways.' },
-  { at: 155, id: 'delivery_ebike', types: ['delivery_ebike'], name: 'Deliveroo E-Bike', action: 'DODGE / PUNCH (F)', desc: 'Fast & weaving across lanes — listen for the bell!' },
-  { at: 190, id: 'seagull_fly', types: ['seagull_fly'], name: 'Dive-Bombing Seagull', action: 'DUCK (↓) / PUNCH (F)', desc: 'Swooping at head height after your roll!' },
-  { at: 230, id: 'nightout_crew', types: ['nightout_crew'], name: 'Night-Out Crew', action: 'WEAVE / PUNCH (F)', desc: 'Unpredictable movers on Henry Street!' },
-  { at: 270, id: 'street_sleeper', types: ['street_sleeper'], name: 'Street Sleeper', action: 'OUTER LANES • JUMP', desc: 'Resting along the kerb — keep left/right clear or hop.' },
-  { at: 315, id: 'horse_carriage', types: ['horse_carriage', 'horse_poop'], name: 'Horse & Carriage', action: 'WEAVE 2 LANES • JUMP POOP', desc: 'Blocks two lanes and leaves droppings behind!' }
+  { at: 0, id: 'shoppers', types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse'], name: 'Henry St Shoppers', action: 'WEAVE / PUNCH (F)', desc: 'Loaded with Penneys bags — weave into open gaps or shove past (F).' },
+  { at: 22, id: 'tracksuit_lad', types: ['tracksuit_lad'], name: 'Irish Yup Bros', action: 'MAY SIDESTEP • PUNCH (F)', desc: 'All-grey hoodies & pouches — watch for sudden lane hops!' },
+  { at: 50, id: 'seagull_eating', types: ['seagull_eating'], name: 'Chip-Eating Seagull', action: 'JUMP (↑ / SPACE)', desc: 'Pecking chips on the pavement — leap right over.' },
+  { at: 78, id: 'busker_musician', types: ['busker_musician'], name: 'Henry St Busker', action: 'WEAVE / JUMP', desc: 'Strumming guitar with amp & coin case.' },
+  { at: 110, id: 'gaa_pub_fan', types: ['gaa_pub_fan'], name: 'GAA Fan w/ Pint', action: 'WEAVE / PUNCH (F)', desc: 'Mind the Guinness! May sway sideways.' },
+  { at: 145, id: 'delivery_ebike', types: ['delivery_ebike'], name: 'Deliveroo E-Bike', action: 'DODGE / PUNCH (F)', desc: 'Black rain suit, hood & mask — fast & weaving!' },
+  { at: 180, id: 'seagull_fly', types: ['seagull_fly'], name: 'Dive-Bombing Seagull', action: 'DUCK (↓) / PUNCH (F)', desc: 'Swooping at head height after your pints!' },
+  { at: 215, id: 'nightout_crew', types: ['nightout_crew'], name: 'Dublin Night-Out Crew', action: 'WEAVE / PUNCH (F)', desc: 'Unpredictable movers on Henry Street!' },
+  { at: 255, id: 'street_sleeper', types: ['street_sleeper'], name: 'Street Sleeper', action: 'OUTER LANES • JUMP', desc: 'Resting along the kerb — keep left/right clear or hop.' },
+  { at: 295, id: 'horse_carriage', types: ['horse_carriage', 'horse_poop'], name: 'Horse & Carriage', action: 'WEAVE 2 LANES • JUMP POOP', desc: 'Blocks two lanes and leaves droppings behind!' }
 ];
 
 const shownIntros = new Set();
-let unlockedTypes = new Set(['pedestrian_elder', 'pedestrian_diverse']);
+let unlockedTypes = new Set(['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse']);
 let pendingShowcase = null;
 let bannerTimer = 0;
 
@@ -741,10 +742,10 @@ bestEl.textContent = `${bestScore} m`;
 let ready = false;
 let state = 'menu';
 let distance = 0;
-let worldSpeed = 4.2; // Gentle slower opening pace
-const MAX_SPEED = 11.5;
+let worldSpeed = 3.4; // Slower, more crowded Tetris-like pace
+const MAX_SPEED = 9.2;
 let waveCount = 1;
-let spawnTimer = 1.1;
+let spawnTimer = 0.85;
 let shakeTime = 0;
 let hitStop = 0;
 let flashRed = 0;
@@ -821,11 +822,11 @@ function resetGame() {
   if (!ready) return;
   clearEntities();
   distance = 0;
-  worldSpeed = 4.2;
+  worldSpeed = 3.4;
   waveCount = 1;
-  spawnTimer = 1.0;
+  spawnTimer = 0.85;
   shownIntros.clear();
-  unlockedTypes = new Set(['pedestrian_elder', 'pedestrian_diverse']);
+  unlockedTypes = new Set(['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse']);
   pendingShowcase = null;
   bannerTimer = 0;
   if (encBanner) encBanner.classList.remove('visible');
@@ -851,12 +852,12 @@ function triggerGameOver() {
   state = 'gameover';
   Audio.stopMusic();
   overlayTitle.textContent = 'FLAT OUT ON HENRY ST!';
-  overlaySub.textContent = 'The Dublin street crowd got the better of you. Shake it off and guard that Chicken Fillet Roll!';
+  overlaySub.textContent = 'The Dublin street crowd got the better of you. Shake it off and grab more Guinness pints!';
   goStats.innerHTML = `
     <div class="go-pill"><strong>${Math.floor(distance)} m</strong><span>Distance</span></div>
     <div class="go-pill"><strong>${bestScore} m</strong><span>Best Run</span></div>
     <div class="go-pill"><strong>${punchesLanded}</strong><span>Shoves</span></div>
-    <div class="go-pill"><strong>${rollsGrabbed}</strong><span>Rolls</span></div>`;
+    <div class="go-pill"><strong>${rollsGrabbed}</strong><span>Pints</span></div>`;
   goStats.style.display = 'flex';
   startBtn.textContent = 'Play Again';
   overlay.classList.remove('hidden');
@@ -900,6 +901,7 @@ window.HSD.triggerAction = triggerAction;
 const HUMAN_OBSTACLE_CLIPS = {
   pedestrian_elder: 'Walk',
   pedestrian_diverse: 'Walk',
+  dublin_shopper: 'Walk',
   tracksuit_lad: 'Walk',
   gaa_pub_fan: 'Walk',
   nightout_crew: 'Walk',
@@ -968,12 +970,12 @@ function addObstacleAt(typeId, laneVal, zPos, occupiedLanes = null, canShift = f
 }
 
 function spawnWave() {
-  // Gentle progressive Tetris density: 1-2 lanes early, 2-3 mid, 3-4 later (always >= 1 open gap!)
-  waveCount = 1 + Math.floor(distance / 85);
+  // Crowded slower Tetris density: 2-3 lanes early, 3-4 lanes mid/late (always >= 1 open gap!)
+  waveCount = 1 + Math.floor(distance / 75);
   let targetFill = 2;
-  if (distance < 60) targetFill = Math.random() < 0.45 ? 1 : 2;
-  else if (distance < 200) targetFill = Math.random() < 0.45 ? 2 : 3;
-  else targetFill = Math.random() < 0.5 ? 3 : 4;
+  if (distance < 70) targetFill = Math.random() < 0.45 ? 2 : 3;
+  else if (distance < 180) targetFill = Math.random() < 0.35 ? 3 : 4;
+  else targetFill = 4;
 
   // Always reserve at least 1 completely open gap lane
   const openLane = ALL_LANES[Math.floor(Math.random() * ALL_LANES.length)];
@@ -1049,18 +1051,18 @@ function spawnWave() {
     used.add(lane);
   }
 
-  // Spawn a Chicken Fillet Roll or Spice Bag inside the open Tetris gap!
-  if (Math.random() < 0.58) {
-    const kind = Math.random() < 0.17 ? 'spicebag' : 'roll';
-    const src = kind === 'spicebag' ? assets.spiceBag : assets.chickenRoll;
+  // Spawn a Pint of Guinness or Spice Bag inside the open Tetris gap!
+  if (Math.random() < 0.62) {
+    const kind = Math.random() < 0.16 ? 'spicebag' : 'pint';
+    const src = kind === 'spicebag' ? assets.spiceBag : assets.guinnessPint;
     const holder = new THREE.Group();
     if (src) {
       const m = src.clone();
-      m.scale.setScalar(kind === 'spicebag' ? 0.9 : 0.8);
+      m.scale.setScalar(kind === 'spicebag' ? 0.9 : 1.35);
       holder.add(m);
     }
-    holder.add(makeGlowSprite(kind === 'spicebag' ? 0xff7a1a : 0x7dffa8, 1.35));
-    holder.position.set(openLane * LANE_W, 1.0, SPAWN_Z);
+    holder.add(makeGlowSprite(kind === 'spicebag' ? 0xff7a1a : 0xfbbf24, 1.35));
+    holder.position.set(openLane * LANE_W, 0.95, SPAWN_Z);
     scene.add(holder);
     collectibles.push({ mesh: holder, lane: openLane, z: SPAWN_Z, kind, collected: false });
   }
@@ -1177,8 +1179,8 @@ function update(dt) {
     return;
   }
 
-  const rushMult = rushTimer > 0 ? 1.45 : 1.0;
-  worldSpeed = Math.min(MAX_SPEED, worldSpeed + dt * 0.042); // Gentle slower ramp
+  const rushMult = rushTimer > 0 ? 1.42 : 1.0;
+  worldSpeed = Math.min(MAX_SPEED, worldSpeed + dt * 0.032); // Slower, crowded street pace
   const activeSpeed = worldSpeed * rushMult;
   const dz = activeSpeed * dt;
   distance += dz;
@@ -1271,11 +1273,11 @@ function update(dt) {
   skyLight.position.set(player.x + 6, 18, 2);
   skyLight.target.position.set(player.x, 0, -8);
 
-  // Wave spawning (generous spacing early on, tightening gently with speed)
+  // Denser crowd waves (more people on Henry Street at a slower pace!)
   spawnTimer -= dt;
   if (spawnTimer <= 0) {
     spawnWave();
-    spawnTimer = Math.max(1.45, 2.7 - (worldSpeed - 4.2) * 0.16) + Math.random() * 0.35;
+    spawnTimer = Math.max(1.15, 1.92 - (worldSpeed - 3.4) * 0.12) + Math.random() * 0.28;
   }
   if (rushTimer > 0) checkPunchHits(true);
 
@@ -1388,8 +1390,8 @@ function update(dt) {
         rollsGrabbed++;
         const pts = 25 * combo;
         distance += pts;
-        spawn3DParticles(wp, 10, 0x7dffa8);
-        addPopup(`CHICKEN FILLET ROLL +${pts}m`, wp, '#7dffa8', false);
+        spawn3DParticles(wp, 10, 0xfbbf24);
+        addPopup(`🍺 PINT OF GUINNESS! +${pts}m`, wp, '#fde047', false);
         Audio.sfxPickup();
       }
     }
@@ -1516,6 +1518,7 @@ const PROP_CAST_KEYS = [
 
 const INITIAL_HUMAN_KEYS = [
   'player_dublin',
+  'dublin_shopper',
   'pedestrian_elder',
   'pedestrian_diverse',
   'tracksuit_lad'
@@ -1555,7 +1558,7 @@ async function boot() {
     loadGLTF('assets/characters/Stork.glb'),
     loadGLTF('assets/models/dublin_lamp.glb'),
     loadGLTF('assets/models/spire.glb'),
-    loadGLTF('assets/models/chicken_roll.glb'),
+    loadGLTF('assets/models/guinness_pint.glb'),
     loadGLTF('assets/models/spice_bag.glb'),
     ...facadeKeys.map((k) => loadTex(FACADES[k].file)),
     ...PROP_CAST_KEYS.map((k) => loadGLTF(`assets/cast/${k}.glb`)),
@@ -1612,7 +1615,7 @@ async function boot() {
   };
   assets.lamp = prep(lamp);
   assets.spire = prep(spire);
-  assets.chickenRoll = prep(chickenRoll);
+  assets.guinnessPint = prep(chickenRoll);
   assets.spiceBag = prep(spiceBag);
   assets.stork = stork;
 

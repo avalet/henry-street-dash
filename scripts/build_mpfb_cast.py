@@ -76,10 +76,10 @@ CAST = {
         anims=[("Walk", "walk_bag", 32), ("Idle", "idle_bag", 90)], props=["shopping_bag"],
     ),
     "tracksuit_lad": dict(
-        pheno=pheno(1.0, 0.33, muscle=0.45, weight=0.42, height=0.48, proportions=0.5),
+        pheno=pheno(1.0, 0.34, muscle=0.48, weight=0.44, height=0.50, proportions=0.52),
         skin="young_caucasian_male2.mhmat", hair="short04.mhclo", brows="eyebrow002.mhclo", lashes="eyelashes01.mhclo",
-        clothes=["male_casualsuit02.mhclo", "shoes05.mhclo"], recolor={"male_casualsuit02": "grey"},
-        anims=[("Walk", "walk_swagger", 30), ("Idle", "idle", 90)],
+        clothes=["male_casualsuit05.mhclo", "shoes05.mhclo"], recolor={"male_casualsuit05": "grey"},
+        anims=[("Walk", "walk_swagger", 30), ("Idle", "idle", 90)], props=["yup_pouch"],
     ),
     "gaa_pub_fan": dict(
         pheno=pheno(1.0, 0.62, muscle=0.4, weight=0.85, height=0.52),
@@ -88,22 +88,28 @@ CAST = {
         anims=[("Walk", "walk_pint", 34), ("Idle", "idle_pint", 90)], props=["pint"],
     ),
     "nightout_crew": dict(
-        pheno=pheno(0.0, 0.48, muscle=0.35, weight=0.88, height=0.45, cup=0.7),
+        pheno=pheno(0.0, 0.46, muscle=0.32, weight=0.96, height=0.46, cup=0.78),
         skin="young_caucasian_female2.mhmat", hair="long01.mhclo", brows="eyebrow011.mhclo", lashes="eyelashes04.mhclo",
-        clothes=["female_casualsuit02.mhclo", "shoes03.mhclo"], recolor={"female_casualsuit02": "magenta"},
+        clothes=["female_sportsuit01.mhclo", "shoes03.mhclo"], recolor={"female_sportsuit01": "neon_glam"},
         anims=[("Walk", "walk_sway", 32), ("Idle", "idle", 90)], props=["clutch"],
     ),
     "delivery_ebike": dict(
         pheno=pheno(1.0, 0.47, muscle=0.55, weight=0.45, height=0.52, race=(0.1, 0.45, 0.45)),
         skin="young_african_male.mhmat", hair="short01.mhclo", brows="eyebrow004.mhclo", lashes="eyelashes01.mhclo",
-        clothes=["male_casualsuit01.mhclo", "shoes06.mhclo"],
-        anims=[("Ride", "ride", 24)], props=["ebike", "delivery_box"],
+        clothes=["male_casualsuit05.mhclo", "shoes03.mhclo"], recolor={"male_casualsuit05": "black"},
+        anims=[("Ride", "ride", 24)], props=["ebike", "delivery_box", "black_hood_mask"],
     ),
     "busker_musician": dict(
         pheno=pheno(1.0, 0.58, muscle=0.45, weight=0.55, height=0.5),
         skin="middleage_caucasian_male.mhmat", hair="short03.mhclo", brows="eyebrow005.mhclo", lashes="eyelashes01.mhclo",
         clothes=["male_casualsuit03.mhclo", "shoes02.mhclo"],
         anims=[("Strum", "strum", 32)], props=["guitar", "amp_case"],
+    ),
+    "dublin_shopper": dict(
+        pheno=pheno(0.0, 0.52, muscle=0.42, weight=0.54, height=0.50, cup=0.55),
+        skin="young_caucasian_female.mhmat", hair="ponytail01.mhclo", brows="eyebrow009.mhclo", lashes="eyelashes03.mhclo",
+        clothes=["female_casualsuit01.mhclo", "shoes05.mhclo"],
+        anims=[("Walk", "walk_shopper", 34), ("Idle", "idle", 90)], props=["shopper_bags"],
     ),
     # Background crowd / extra shoppers
     "crowd_old_woman": dict(
@@ -229,8 +235,17 @@ def recolor_pixels(arr, mode):
     mn = rgb.min(axis=1)
     sat = np.where(mx > 1e-4, (mx - mn) / np.maximum(mx, 1e-4), 0.0)
     if mode == "grey":
-        g = np.clip(lum * 0.9 + 0.12, 0, 1)
-        rgb[:] = np.stack([g * 0.97, g * 0.98, g * 1.0], axis=1)
+        g = np.clip(lum * 0.85 + 0.14, 0, 1)
+        rgb[:] = np.stack([g * 0.96, g * 0.97, g * 1.0], axis=1)
+    elif mode == "black":
+        g = np.clip(lum * 0.22 + 0.02, 0, 0.24)
+        rgb[:] = np.stack([g, g, g * 1.04], axis=1)
+    elif mode == "neon_glam":
+        # Bright hot-pink cropped top, sleek dark leggings
+        blue = (rgb[:, 2] > rgb[:, 0] * 1.1) & (sat > 0.35) & (mx > 0.24)
+        tint = np.array([0.98, 0.14, 0.58], dtype=np.float32)
+        k = np.clip(lum[blue] * 2.2 + 0.12, 0.2, 1.0)
+        rgb[blue] = k[:, None] * tint[None, :]
     else:
         blue = (rgb[:, 2] > rgb[:, 0] * 1.15) & (sat > 0.42) & (mx > 0.28)
         if mode == "magenta":
@@ -451,6 +466,15 @@ def pose_library(low):
         return d
     lib["walk_bag"] = walk_bag
 
+    def walk_shopper(phi):
+        d = walk_generic(phi, leg=0.34, knee=0.48, arm_amp=0.08, skip_arms=("l", "r"))
+        d["upperarm_l"] = Rx(0.03 * math.sin(phi)) @ Ry(LL * 0.90)
+        d["lowerarm_l"] = Rx(-0.15)
+        d["upperarm_r"] = Rx(-0.03 * math.sin(phi)) @ Ry(LR * 0.90)
+        d["lowerarm_r"] = Rx(-0.15)
+        return d
+    lib["walk_shopper"] = walk_shopper
+
     def idle_bag(phi):
         d = idle(phi)
         d["upperarm_r"] = Ry(LR * 0.92)
@@ -663,18 +687,62 @@ def build_clutch():
 
 
 def build_guitar():
-    wood = mat("GuitarWood", (0.7, 0.4, 0.15), rough=0.32)
-    dark = mat("GuitarDark", (0.06, 0.03, 0.02), rough=0.6)
-    neck = mat("GuitarNeck", (0.2, 0.11, 0.05), rough=0.45)
+    # Apply rotations on each piece BEFORE join so the figure-8 soundboard stays facing -Y!
+    wood = mat("GuitarWood", (0.78, 0.48, 0.18), rough=0.30)
+    side = mat("GuitarSide", (0.48, 0.24, 0.09), rough=0.38)
+    dark = mat("GuitarDark", (0.04, 0.02, 0.015), rough=0.6)
+    neck = mat("GuitarNeck", (0.20, 0.10, 0.05), rough=0.45)
+    metal = mat("Strings", (0.88, 0.88, 0.90), rough=0.2, metal=0.95)
     parts = [
-        prim("cyl", "Lower", (0.0, 0, -0.1), wood, rotation=(math.pi / 2, 0, 0), vertices=24, radius=0.19, depth=0.09),
-        prim("cyl", "Upper", (0.0, 0, 0.12), wood, rotation=(math.pi / 2, 0, 0), vertices=24, radius=0.145, depth=0.09),
-        prim("cyl", "Hole", (0.0, -0.047, 0.04), dark, rotation=(math.pi / 2, 0, 0), vertices=16, radius=0.055, depth=0.004),
-        prim("cube", "Bridge", (0.0, -0.047, -0.14), dark, scale=(0.12, 0.012, 0.025)),
-        prim("cube", "Neck", (0.0, 0, 0.5), neck, scale=(0.055, 0.03, 0.56)),
-        prim("cube", "Head", (0.0, 0, 0.84), neck, scale=(0.08, 0.03, 0.15)),
+        prim("cyl", "Lower", (0.0, 0.0, -0.10), wood, rotation=(math.pi / 2, 0, 0), vertices=24, radius=0.19, depth=0.09),
+        prim("cyl", "Upper", (0.0, 0.0, 0.12), wood, rotation=(math.pi / 2, 0, 0), vertices=24, radius=0.145, depth=0.09),
+        prim("cyl", "Hole", (0.0, -0.048, 0.06), dark, rotation=(math.pi / 2, 0, 0), vertices=18, radius=0.058, depth=0.008),
+        prim("cube", "Bridge", (0.0, -0.050, -0.12), dark, scale=(0.12, 0.014, 0.028)),
+        prim("cube", "Neck", (0.0, -0.01, 0.50), neck, scale=(0.058, 0.032, 0.58)),
+        prim("cube", "Head", (0.0, -0.01, 0.84), side, scale=(0.085, 0.030, 0.14)),
+        prim("cube", "Strings", (0.0, -0.046, 0.36), metal, scale=(0.036, 0.004, 0.92)),
     ]
-    return join(parts, "Guitar")
+    for p in parts:
+        activate(p)
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    g = join(parts, "Guitar")
+    # Now tilt diagonally across the busker's chest (neck pointing up-left, soundboard facing -Y!)
+    g.rotation_euler = (0.0, -0.92, 0.0)
+    bpy.context.view_layer.update()
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    return g
+
+
+def build_yup_pouch():
+    # Iconic Dublin "yup bro" black crossbody man-bag + strap
+    blk = mat("PouchBlack", (0.05, 0.05, 0.06), rough=0.45)
+    zip_m = mat("PouchZip", (0.78, 0.80, 0.82), rough=0.22, metal=0.92)
+    parts = [
+        prim("cube", "PouchBody", (0.0, 0.0, 0.0), blk, scale=(0.16, 0.06, 0.21)),
+        prim("cube", "PouchZip", (0.0, -0.032, 0.04), zip_m, scale=(0.14, 0.008, 0.012)),
+        prim("cube", "StrapFront", (-0.02, 0.01, 0.14), blk, rotation=(0.0, 0.68, 0.0), scale=(0.032, 0.014, 0.42)),
+    ]
+    for p in parts:
+        activate(p)
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    return join(parts, "YupPouch")
+
+
+def build_hood_shell(color=(0.04, 0.04, 0.05), with_mask=False):
+    # Open-front hood framing the back/top/sides of head (eyes stay 100% visible!)
+    m_hood = mat("HoodFabric", color, rough=0.78)
+    parts = [
+        prim("sphere", "HoodBack", (0.0, 0.065, 0.045), m_hood, segments=22, ring_count=14, radius=0.125, scale=(1.04, 0.88, 1.12)),
+        prim("torus", "HoodRim", (0.0, -0.015, 0.035), m_hood, rotation=(math.pi / 2, 0, 0), major_radius=0.115, minor_radius=0.028, major_segments=22, minor_segments=10),
+    ]
+    if with_mask:
+        m_mask = mat("BalaclavaMask", (0.03, 0.03, 0.04), rough=0.85)
+        # Sleek lower-face mask covering nose, mouth & chin (eyes clearly visible above!)
+        parts.append(prim("sphere", "FaceMask", (0.0, -0.072, -0.042), m_mask, segments=18, ring_count=12, radius=0.088, scale=(0.94, 0.72, 0.68)))
+    for p in parts:
+        activate(p)
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    return join(parts, "HoodMask")
 
 
 def build_amp_case():
@@ -795,6 +863,23 @@ def build_character(name, spec):
             hp = bone_world(arm, "hand_r")
             p = build_shopping_bag()
             attach(p, arm, "hand_r", Matrix.Translation(hp + Vector((0.03, 0.0, -0.02))))
+        if "shopper_bags" in props:
+            for bone_name, dx, dy in (("hand_r", 0.03, 0.0), ("hand_r", 0.07, -0.06), ("hand_l", -0.03, 0.0), ("hand_l", -0.07, 0.05)):
+                hp = bone_world(arm, bone_name)
+                p = build_shopping_bag()
+                attach(p, arm, bone_name, Matrix.Translation(hp + Vector((dx, dy, -0.02))))
+        if "yup_pouch" in props:
+            chest = bone_world(arm, "spine_03", use_tail=False)
+            p = build_yup_pouch()
+            attach(p, arm, "spine_03", Matrix.Translation(chest + Vector((0.06, -0.17, -0.05))))
+        if "grey_hood" in props:
+            hd = bone_world(arm, "head", use_tail=False)
+            h = build_hood_shell(color=(0.45, 0.46, 0.48), with_mask=False)
+            attach(h, arm, "head", Matrix.Translation(hd + Vector((0.0, 0.02, 0.05))))
+        if "black_hood_mask" in props:
+            hd = bone_world(arm, "head", use_tail=False)
+            h = build_hood_shell(color=(0.03, 0.03, 0.04), with_mask=True)
+            attach(h, arm, "head", Matrix.Translation(hd + Vector((0.0, 0.01, 0.05))))
         if "clutch" in props:
             hp = bone_world(arm, "hand_l")
             p = build_clutch()
@@ -802,8 +887,7 @@ def build_character(name, spec):
         if "guitar" in props:
             chest = bone_world(arm, "spine_03", use_tail=False)
             g = build_guitar()
-            mw = Matrix.Translation(chest + Vector((0.02, -0.20, -0.22))) @ Matrix.Rotation(-1.12, 4, "Y")
-            attach(g, arm, "spine_03", mw)
+            attach(g, arm, "spine_03", Matrix.Translation(chest + Vector((0.02, -0.22, -0.02))))
         if "amp_case" in props:
             ac = build_amp_case()
             ac.parent = arm
@@ -871,3 +955,21 @@ for cname, cspec in CAST.items():
     print("BUILT", cname, LOG[cname].get("status"), flush=True)
 
 print("ALL DONE", flush=True)
+
+# Also export standalone collectible Pint of Guinness GLB when requested or full run
+if not ONLY or "guinness_pint" in ONLY:
+    wipe()
+    stout = mat("GuinnessBlack", (0.02, 0.012, 0.01), rough=0.06, metal=0.1)
+    foam = mat("GuinnessHead", (0.97, 0.94, 0.86), rough=0.42, emit=(0.95, 0.9, 0.78), emit_str=0.25)
+    gold = mat("HarpGold", (0.94, 0.76, 0.20), rough=0.22, metal=0.92, emit=(0.9, 0.7, 0.18), emit_str=0.6)
+    parts = [
+        prim("cone", "GlassLow", (0, 0, 0.14), stout, vertices=24, radius1=0.08, radius2=0.115, depth=0.28),
+        prim("cone", "GlassUp", (0, 0, 0.34), stout, vertices=24, radius1=0.115, radius2=0.105, depth=0.14),
+        prim("cyl", "Foam", (0, 0, 0.44), foam, vertices=24, radius=0.106, depth=0.075),
+        prim("sphere", "FoamTop", (0, 0, 0.478), foam, segments=20, ring_count=10, radius=0.102, scale=(1, 1, 0.25)),
+        prim("cube", "GoldHarp", (0, -0.112, 0.26), gold, scale=(0.065, 0.012, 0.09)),
+    ]
+    join(parts, "GuinnessPint")
+    out_pint = os.path.join(ROOT, "assets", "models", "guinness_pint.glb")
+    bpy.ops.export_scene.gltf(filepath=out_pint, export_format="GLB", use_selection=False, export_apply=True)
+    print("BUILT guinness_pint ok", flush=True)
