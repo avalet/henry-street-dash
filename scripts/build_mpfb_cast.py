@@ -76,10 +76,16 @@ CAST = {
         anims=[("Walk", "walk_bag", 32), ("Idle", "idle_bag", 90)], props=["shopping_bag"],
     ),
     "tracksuit_lad": dict(
-        pheno=pheno(1.0, 0.32, muscle=0.52, weight=0.42, height=0.50, proportions=0.52),
-        skin="young_caucasian_male2.mhmat", hair="short04.mhclo", brows="eyebrow002.mhclo", lashes="eyelashes01.mhclo",
-        clothes=["male_casualsuit02.mhclo", "shoes05.mhclo"], recolor={"male_casualsuit02": "tech_fleece"},
-        anims=[("Walk", "walk_swagger", 30), ("Idle", "idle", 90)], props=["yup_pouch", "hood_down"],
+        pheno=pheno(1.0, 0.30, muscle=0.52, weight=0.40, height=0.50, proportions=0.52),
+        skin="young_caucasian_male2.mhmat", hair="short01.mhclo", brows="eyebrow002.mhclo", lashes="eyelashes01.mhclo",
+        clothes=["male_casualsuit02.mhclo", "shoes05.mhclo"], recolor={"male_casualsuit02": "nike_grey"},
+        anims=[("Walk", "walk_swagger", 30), ("Idle", "idle", 90)], props=["yup_pouch", "hood_down", "yup_fade_top"],
+    ),
+    "yup_bro_mate": dict(
+        pheno=pheno(1.0, 0.28, muscle=0.46, weight=0.38, height=0.47, proportions=0.50),
+        skin="young_caucasian_male.mhmat", hair="short04.mhclo", brows="eyebrow001.mhclo", lashes="eyelashes01.mhclo",
+        clothes=["male_casualsuit02.mhclo", "shoes05.mhclo"], recolor={"male_casualsuit02": "nike_charcoal"},
+        anims=[("Walk", "walk_swagger", 28), ("Idle", "idle", 90)], props=["hood_down", "yup_fade_top"],
     ),
     "gaa_pub_fan": dict(
         pheno=pheno(1.0, 0.62, muscle=0.4, weight=0.85, height=0.52),
@@ -237,12 +243,13 @@ def recolor_pixels(arr, mode):
     if mode == "grey":
         g = np.clip(lum * 0.85 + 0.14, 0, 1)
         rgb[:] = np.stack([g * 0.96, g * 0.97, g * 1.0], axis=1)
-    elif mode == "tech_fleece":
-        # Classic Nike Tech Fleece grey tracksuit: erase chest logo, clean heather grey + dark charcoal joggers/seams
-        g = np.clip(lum * 0.55 + 0.32, 0.24, 0.72)
-        # Keep subtle fabric shading without any bright orange/blue logo pixels
-        is_logo = (sat > 0.25) & (rgb[:, 0] > rgb[:, 2] * 1.15)
-        g = np.where(is_logo, 0.48, g)
+    elif mode in ("tech_fleece", "nike_grey", "nike_charcoal"):
+        # Authentic Nike Tech Fleece grey/charcoal sportsuit: clean heather grey fabric, erase orange/blue chest logo
+        base_hi = 0.56 if mode == "nike_grey" else 0.34
+        base_lo = 0.30 if mode == "nike_grey" else 0.16
+        g = np.clip(lum * 0.45 + base_lo, base_lo, base_hi)
+        is_logo = (sat > 0.20) & ((rgb[:, 0] > rgb[:, 2] * 1.1) | (rgb[:, 2] > rgb[:, 0] * 1.18))
+        g = np.where(is_logo, (base_hi + base_lo) * 0.52, g)
         rgb[:] = np.stack([g * 0.98, g * 0.99, g * 1.02], axis=1)
     elif mode == "black":
         g = np.clip(lum * 0.22 + 0.02, 0, 0.24)
@@ -879,11 +886,45 @@ def build_character(name, spec):
             chest = bone_world(arm, "spine_03", use_tail=False)
             p = build_yup_pouch()
             attach(p, arm, "spine_03", Matrix.Translation(chest + Vector((0.06, -0.17, -0.05))))
+        if "yup_pouch" in props or "hood_down" in props:
+            # Sleek black Tech Fleece V-chevron tape across upper chest + white sport tick!
+            chest = bone_world(arm, "spine_03", use_tail=False)
+            m_tape = mat("TechTape", (0.04, 0.04, 0.05), rough=0.4)
+            m_tick = mat("SportTick", (0.96, 0.96, 0.98), rough=0.35)
+            ch_l = prim("cube", "ChevronL", (-0.062, 0.0, 0.0), m_tape, rotation=(0, 0.30, 0), scale=(0.135, 0.012, 0.016))
+            ch_r = prim("cube", "ChevronR", (0.062, 0.0, 0.0), m_tape, rotation=(0, -0.30, 0), scale=(0.135, 0.012, 0.016))
+            tk = prim("cube", "Tick", (0.072, -0.008, 0.052), m_tick, rotation=(0, -0.22, 0), scale=(0.044, 0.008, 0.013))
+            for part in (ch_l, ch_r, tk):
+                activate(part)
+                bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+            chev = join([ch_l, ch_r, tk], "TechFleeceChevron")
+            bpy.context.scene.cursor.location = (0, 0, 0)
+            bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+            attach(chev, arm, "spine_03", Matrix.Translation(chest + Vector((0.0, -0.140, 0.145))))
+        if "yup_fade_top" in props:
+            # Iconic Irish Yup Bro textured fluffy-top fade haircut (short faded sides, voluminous curly/textured top!)
+            hd = bone_world(arm, "head", use_tail=False)
+            m_fluff = mat("YupHairFluff", (0.08, 0.06, 0.045), rough=0.88)
+            tufts = []
+            for tx, ty, tz, r in (
+                (0.0, -0.02, 0.125, 0.056),
+                (-0.040, -0.01, 0.116, 0.048),
+                (0.040, -0.01, 0.116, 0.048),
+                (0.0, 0.032, 0.118, 0.052),
+                (-0.030, -0.066, 0.102, 0.040),
+                (0.030, -0.066, 0.102, 0.040),
+                (0.0, -0.078, 0.098, 0.042),
+            ):
+                tufts.append(prim("sphere", f"Tuft_{tx}_{ty}", (tx, ty, tz), m_fluff, segments=14, ring_count=10, radius=r, scale=(1.08, 1.04, 0.74)))
+            fluff = join(tufts, "YupBroFluffTop")
+            bpy.context.scene.cursor.location = (0, 0, 0)
+            bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+            attach(fluff, arm, "head", Matrix.Translation(hd))
         if "hood_down" in props:
             neck = bone_world(arm, "neck_01", use_tail=False)
             m_tf = mat("TechFleeceHood", (0.42, 0.43, 0.45), rough=0.78)
-            hd_down = prim("torus", "HoodDown", (0, 0, 0), m_tf, rotation=(0.35, 0, 0), major_radius=0.115, minor_radius=0.042, major_segments=20, minor_segments=10)
-            attach(hd_down, arm, "neck_01", Matrix.Translation(neck + Vector((0.0, 0.045, -0.01))))
+            hd_down = prim("torus", "HoodDown", (0, 0, 0), m_tf, rotation=(0.45, 0, 0), major_radius=0.102, minor_radius=0.022, major_segments=20, minor_segments=10)
+            attach(hd_down, arm, "neck_01", Matrix.Translation(neck + Vector((0.0, 0.058, -0.048))))
         if "grey_hood" in props:
             hd = bone_world(arm, "head", use_tail=False)
             h = build_hood_shell(color=(0.45, 0.46, 0.48), with_mask=False)

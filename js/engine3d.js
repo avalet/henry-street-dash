@@ -386,38 +386,33 @@ function buildRoad(diff, nor, rough) {
     scene.add(strip);
   }
 
-  // Perpendicular Luas Cross-Street (Abbey St / O'Connell St intersection at z = +3.4)
+  // Perpendicular O'Connell St / An Post GPO Luas Cross-Street (z = +3.4)
   crossStreetGroup = new THREE.Group();
-  const crossRoad = new THREE.Mesh(
-    new THREE.PlaneGeometry(140, 12.5),
-    new THREE.MeshStandardMaterial({
-      map: diff,
-      normalMap: nor,
-      roughnessMap: rough,
-      roughness: 0.42,
-      metalness: 0.08,
-      color: 0x8e939c
-    })
-  );
-  crossRoad.rotation.x = -Math.PI / 2;
-  crossRoad.position.set(0, 0.012, 3.4);
-  crossRoad.receiveShadow = true;
-  crossStreetGroup.add(crossRoad);
-
-  // Gleaming steel Luas tram rails embedded along the perpendicular cross-street
-  const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.92, roughness: 0.22 });
-  for (const rz of [2.68, 4.12]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(140, 0.04, 0.09), railMat);
-    rail.position.set(0, 0.025, rz);
-    crossStreetGroup.add(rail);
+  if (assets.oconnell) {
+    crossStreetGroup.add(assets.oconnell.clone(true));
+  } else {
+    const crossRoad = new THREE.Mesh(
+      new THREE.PlaneGeometry(140, 12.5),
+      new THREE.MeshStandardMaterial({
+        map: diff,
+        normalMap: nor,
+        roughnessMap: rough,
+        roughness: 0.42,
+        metalness: 0.08,
+        color: 0x8e939c
+      })
+    );
+    crossRoad.rotation.x = -Math.PI / 2;
+    crossRoad.position.set(0, 0.012, 3.4);
+    crossRoad.receiveShadow = true;
+    crossStreetGroup.add(crossRoad);
+    const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.92, roughness: 0.22 });
+    for (const rz of [2.68, 4.12]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(140, 0.04, 0.09), railMat);
+      rail.position.set(0, 0.025, rz);
+      crossStreetGroup.add(rail);
+    }
   }
-  // Subtle yellow Luas crossing tactile hazard strips along Henry St entrance edge
-  const kerbYellow = new THREE.MeshStandardMaterial({ color: 0xd4a017, roughness: 0.65 });
-  const stripEdge = new THREE.Mesh(new THREE.PlaneGeometry(STREET_HALF * 2, 0.35), kerbYellow);
-  stripEdge.rotation.x = -Math.PI / 2;
-  stripEdge.position.set(0, 0.018, 1.35);
-  crossStreetGroup.add(stripEdge);
-
   scene.add(crossStreetGroup);
 }
 
@@ -740,7 +735,7 @@ const HIT_QUIPS = ['ME ROLL!!', 'WATCH IT PAL!', 'AWRIGHT?!', 'OI, CAREFUL!'];
 // Progressive introduction schedule (so players have time to learn each character!)
 const INTRO_SCHEDULE = [
   { at: 0, id: 'shoppers', types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse'], name: 'Henry St Shoppers', action: 'WEAVE / PUNCH (F)', desc: 'Loaded with Penneys bags — weave into open gaps or shove past (F).' },
-  { at: 22, id: 'tracksuit_lad', types: ['tracksuit_lad'], name: 'Irish Yup Bros', action: 'MAY SIDESTEP • PUNCH (F)', desc: 'All-grey hoodies & pouches — watch for sudden lane hops!' },
+  { at: 22, id: 'tracksuit_lad', types: ['tracksuit_lad'], name: 'Irish Yup Bros Crew', action: 'MAY SIDESTEP • PUNCH (F)', desc: 'Grey Nike Tech Fleece tracksuits & fluffy fades — whole crew walking together!' },
   { at: 50, id: 'seagull_eating', types: ['seagull_eating'], name: 'Chip-Eating Seagull', action: 'JUMP (↑ / SPACE)', desc: 'Pecking chips on the pavement — leap right over.' },
   { at: 78, id: 'busker_musician', types: ['busker_musician'], name: 'Henry St Busker', action: 'WEAVE / JUMP', desc: 'Strumming guitar with amp & coin case.' },
   { at: 110, id: 'gaa_pub_fan', types: ['gaa_pub_fan'], name: 'GAA Fan w/ Pint', action: 'WEAVE / PUNCH (F)', desc: 'Mind the Guinness! May sway sideways.' },
@@ -981,6 +976,7 @@ const HUMAN_OBSTACLE_CLIPS = {
   pedestrian_diverse: 'Walk',
   dublin_shopper: 'Walk',
   tracksuit_lad: 'Walk',
+  yup_bro_mate: 'Walk',
   gaa_pub_fan: 'Walk',
   nightout_crew: 'Walk',
   delivery_ebike: 'Ride',
@@ -997,6 +993,24 @@ function buildObstacleGroup(typeId) {
     g = new THREE.Group();
     g.add(s.root);
     if (s.mixer) mixers.push(s.mixer);
+  } else if (typeId === 'tracksuit_lad') {
+    // Lead Yup Bro in grey Nike-style Tech Fleece surrounded by his fade-haircut Yup Bro mates!
+    g = new THREE.Group();
+    const lead = cloneHuman('tracksuit_lad', 'Walk', 1.0, 1.0);
+    g.add(lead.root);
+    isSkinned = lead.isSkinned;
+    if (lead.mixer) mixers.push(lead.mixer);
+    const mateKey = assets.humans.yup_bro_mate ? 'yup_bro_mate' : 'tracksuit_lad';
+    const mateOffsets = [
+      { x: -0.58, z: -0.48, sc: 0.96, spd: 0.94 },
+      { x: 0.58, z: -0.60, sc: 0.98, spd: 1.06 }
+    ];
+    for (const mo of mateOffsets) {
+      const m = cloneHuman(mateKey, 'Walk', mo.sc, mo.spd);
+      m.root.position.set(mo.x, 0, mo.z);
+      g.add(m.root);
+      if (m.mixer) mixers.push(m.mixer);
+    }
   } else if (HUMAN_OBSTACLE_CLIPS[typeId]) {
     const clip = HUMAN_OBSTACLE_CLIPS[typeId];
     const h = cloneHuman(typeId, clip, 1.0, typeId === 'delivery_ebike' ? 1.3 : 1.0);
@@ -1129,9 +1143,9 @@ function spawnWave(zOverride = SPAWN_Z, forcedOpenLane = null) {
     used.add(lane);
   }
 
-  // Spawn a Pint of Guinness or Spice Bag inside the open Tetris gap!
-  if (Math.random() < 0.62) {
-    const kind = Math.random() < 0.16 ? 'spicebag' : 'pint';
+  // Spawn a Pint of Guinness or Spice Bag inside the open Tetris gap (rarer & more rewarding!)
+  if (Math.random() < 0.22) {
+    const kind = Math.random() < 0.12 ? 'spicebag' : 'pint';
     const src = kind === 'spicebag' ? assets.spiceBag : assets.guinnessPint;
     const holder = new THREE.Group();
     if (src) {
@@ -1284,7 +1298,7 @@ function update(dt) {
       camera.lookAt(0, 1.65 + (1.3 - 1.65) * camEase, 1.0 + (-16 - 1.0) * camEase);
 
       if (playerRig && playerRig.mixer) {
-        playerRig.play(t > 0.55 ? 'Run' : 'Idle', 0.2, 0.9, false);
+        playerRig.play(t > 0.55 ? 'Walk' : 'Idle', 0.2, 1.15, false);
         playerRig.mixer.update(dt);
       }
     } else {
@@ -1346,7 +1360,7 @@ function update(dt) {
   }
   if (crossStreetGroup && crossStreetGroup.visible) {
     crossStreetGroup.position.z += dz;
-    if (crossStreetGroup.position.z > 24) crossStreetGroup.visible = false;
+    if (crossStreetGroup.position.z > 36) crossStreetGroup.visible = false;
   }
   updateCrowd(dt, dz);
   updateLightPools();
@@ -1385,7 +1399,8 @@ function update(dt) {
       if (punching) playerRig.play('Punch', 0.06, 1.8, false);
       else if (ducking) playerRig.play('Duck', 0.08, 1.2, false);
       else if (jumping) playerRig.play('Jump', 0.08, 1.0, false);
-      else playerRig.play('Run', 0.12, 0.65 + activeSpeed / 11, false);
+      else if (rushTimer > 0) playerRig.play('Run', 0.12, 1.15, false);
+      else playerRig.play('Walk', 0.14, 1.15 + Math.max(0, activeSpeed - 3.4) * 0.14, false);
       playerRig.mixer.update(dt);
       playerGroup.position.set(player.x, player.y, 0);
       playerGroup.rotation.set(0, 0, lean);
@@ -1667,7 +1682,8 @@ const INITIAL_HUMAN_KEYS = [
   'dublin_shopper',
   'pedestrian_elder',
   'pedestrian_diverse',
-  'tracksuit_lad'
+  'tracksuit_lad',
+  'yup_bro_mate'
 ];
 
 const LAZY_HUMAN_KEYS = [
@@ -1708,6 +1724,7 @@ async function boot() {
     loadGLTF('assets/models/guinness_pint.glb'),
     loadGLTF('assets/models/spice_bag.glb'),
     loadGLTF('assets/models/luas_tram.glb'),
+    loadGLTF('assets/models/oconnell_intersection.glb'),
     ...facadeKeys.map((k) => loadTex(FACADES[k].file)),
     ...facadeKeys.map((k) => loadGLTF(`assets/models/facade_3d_${k}.glb`)),
     ...PROP_CAST_KEYS.map((k) => loadGLTF(`assets/cast/${k}.glb`)),
@@ -1726,6 +1743,7 @@ async function boot() {
   const chickenRoll = baseResults[idx++];
   const spiceBag = baseResults[idx++];
   const luasGltf = baseResults[idx++];
+  const oconnellGltf = baseResults[idx++];
   const facadeTexs = baseResults.slice(idx, idx + facadeKeys.length);
   idx += facadeKeys.length;
   const facade3dGltfs = baseResults.slice(idx, idx + facadeKeys.length);
@@ -1787,6 +1805,7 @@ async function boot() {
   assets.spire = prep(spire);
   assets.guinnessPint = prep(chickenRoll);
   assets.spiceBag = prep(spiceBag);
+  assets.oconnell = prep(oconnellGltf);
   assets.stork = stork;
 
   if (luasGltf) {
