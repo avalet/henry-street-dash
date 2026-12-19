@@ -388,24 +388,39 @@ function buildRoad(diff, nor, rough) {
 
   // Perpendicular O'Connell St / An Post GPO Luas Cross-Street (z = +3.4)
   crossStreetGroup = new THREE.Group();
+  // Always keep the wet granite PBR road surface underneath for rich rain reflections!
+  const crossRoad = new THREE.Mesh(
+    new THREE.PlaneGeometry(140, 14.0),
+    new THREE.MeshStandardMaterial({
+      map: diff,
+      normalMap: nor,
+      normalScale: new THREE.Vector2(1.2, 1.2),
+      roughnessMap: rough,
+      roughness: 0.32,
+      metalness: 0.12,
+      color: 0x9aa0aa
+    })
+  );
+  crossRoad.rotation.x = -Math.PI / 2;
+  crossRoad.position.set(0, 0.011, 3.4);
+  crossRoad.receiveShadow = true;
+  crossStreetGroup.add(crossRoad);
+
   if (assets.oconnell) {
     crossStreetGroup.add(assets.oconnell.clone(true));
+    // Crisp glowing Dublin street signage mounted on the Blender GPO portico & Luas stop!
+    const gpoSign = makeSign('AN POST  •  GPO DUBLIN', '#065f2e', '#fde047', 12.2, 1.05);
+    gpoSign.position.set(19.3, 4.42, -2.92);
+    crossStreetGroup.add(gpoSign);
+
+    const luasSign = makeSign('LUAS RED LINE  •  O\'CONNELL ST', '#4c1d95', '#fbbf24', 4.3, 0.42);
+    luasSign.position.set(-9.8, 3.05, 1.52);
+    crossStreetGroup.add(luasSign);
+
+    const westSign = makeSign('O\'CONNELL STREET', '#0f3d38', '#fef08a', 11.5, 0.72);
+    westSign.position.set(-19.3, 3.88, -2.92);
+    crossStreetGroup.add(westSign);
   } else {
-    const crossRoad = new THREE.Mesh(
-      new THREE.PlaneGeometry(140, 12.5),
-      new THREE.MeshStandardMaterial({
-        map: diff,
-        normalMap: nor,
-        roughnessMap: rough,
-        roughness: 0.42,
-        metalness: 0.08,
-        color: 0x8e939c
-      })
-    );
-    crossRoad.rotation.x = -Math.PI / 2;
-    crossRoad.position.set(0, 0.012, 3.4);
-    crossRoad.receiveShadow = true;
-    crossStreetGroup.add(crossRoad);
     const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.92, roughness: 0.22 });
     for (const rz of [2.68, 4.12]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(140, 0.04, 0.09), railMat);
@@ -1255,47 +1270,56 @@ function update(dt) {
     updateCrowd(dt, 0);
     updateLightPools();
 
-    // Phase 1 (0 -> 1.75s): Luas glides in along perpendicular cross-street (z = +3.4) from RIGHT (+34) to x = 0
-    if (introTime < 1.75) {
-      const t = introTime / 1.75;
+    // Phase 1 (0 -> 2.1s): Cinematic pan from An Post GPO portico following the Luas gliding in from RIGHT (+34) to x = 0!
+    if (introTime < 2.1) {
+      const t = introTime / 2.1;
       const easeOut = 1 - Math.pow(1 - t, 3);
       luasMesh.position.x = 34 * (1 - easeOut);
-      camera.position.set(1.8, 2.7, 12.2);
-      camera.lookAt(0, 1.7, 1.5);
-    } else if (introTime < 2.65) {
-      // Phase 2 (1.75 -> 2.65s): Luas stops at Henry St! Player steps off on the OTHER (far) side of the Luas (z = 0)!
+      const panEase = t * t * (3 - 2 * t);
+      camera.position.set(
+        -5.4 + (1.4 - -5.4) * panEase,
+        3.2 + (2.75 - 3.2) * panEase,
+        11.2 + (11.8 - 11.2) * panEase
+      );
+      camera.lookAt(
+        13.5 + (0.0 - 13.5) * panEase,
+        4.4 + (1.7 - 4.4) * panEase,
+        -2.0 + (1.2 - -2.0) * panEase
+      );
+    } else if (introTime < 3.0) {
+      // Phase 2 (2.1 -> 3.0s): Luas stops at O'Connell St / Henry St crossing! Player steps off on the OTHER (far) side (z = 0)!
       luasMesh.position.x = 0;
-      if (!introBell1 && introTime > 1.82) {
+      if (!introBell1 && introTime > 2.18) {
         introBell1 = true;
         Audio.sfxLuasBell();
       }
-      if (introTime > 2.05) {
+      if (introTime > 2.4) {
         playerGroup.visible = true;
         if (playerRig && playerRig.mixer) {
           playerRig.play('Idle', 0.1, 1.0, false);
           playerRig.mixer.update(dt);
         }
       }
-      camera.position.set(1.8, 2.7, 12.2);
-      camera.lookAt(0, 1.65, 1.0);
-    } else if (introTime < 4.55) {
-      // Phase 3 (2.65 -> 4.55s): Luas pulls away to the LEFT (-38), REVEALING the player on the far side,
-      // while the camera smoothly zooms forward across the tracks into chase view!
+      camera.position.set(1.4, 2.75, 11.8);
+      camera.lookAt(0, 1.7, 1.2);
+    } else if (introTime < 4.9) {
+      // Phase 3 (3.0 -> 4.9s): Luas pulls away to the LEFT (-38) past the Luas shelter & Georgian corner,
+      // REVEALING the player on the far side while the camera smoothly zooms into Henry Street chase view!
       if (!introBell2) {
         introBell2 = true;
         Audio.sfxLuasBell();
       }
-      const t = (introTime - 2.65) / 1.9;
+      const t = (introTime - 3.0) / 1.9;
       const easeIn = t * t * t;
       luasMesh.position.x = -38 * easeIn;
 
       const camEase = t * t * (3 - 2 * t);
       camera.position.set(
-        1.8 * (1 - camEase),
-        2.7 + (2.65 - 2.7) * camEase,
-        12.2 + (5.2 - 12.2) * camEase
+        1.4 * (1 - camEase),
+        2.75 + (2.65 - 2.75) * camEase,
+        11.8 + (5.2 - 11.8) * camEase
       );
-      camera.lookAt(0, 1.65 + (1.3 - 1.65) * camEase, 1.0 + (-16 - 1.0) * camEase);
+      camera.lookAt(0, 1.7 + (1.3 - 1.7) * camEase, 1.2 + (-16 - 1.2) * camEase);
 
       if (playerRig && playerRig.mixer) {
         playerRig.play(t > 0.55 ? 'Walk' : 'Idle', 0.2, 1.15, false);
