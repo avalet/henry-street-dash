@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { Reflector } from 'three/addons/objects/Reflector.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -47,10 +46,10 @@ const pintRack = document.getElementById('pintRack');
 // Renderer, camera, post-processing
 // ---------------------------------------------------------------------------
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x1c2333, 0.0088);
-scene.background = new THREE.Color(0x1c2333);
+scene.fog = new THREE.FogExp2(0x1b2436, 0.0072);
+scene.background = new THREE.Color(0x1b2436);
 
-const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 400);
+const camera = new THREE.PerspectiveCamera(53, 16 / 9, 0.1, 400);
 camera.position.set(0, 2.35, 5.0);
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -58,20 +57,20 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW ? 1 : 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.02;
 container.appendChild(renderer.domElement);
 
 const composerTarget = new THREE.WebGLRenderTarget(1280, 720, {
   type: THREE.HalfFloatType,
-  samples: LOW ? 0 : 4
+  samples: LOW ? 0 : 2
 });
 const composer = new EffectComposer(renderer, composerTarget);
 composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.55, 0.5, 0.86);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.24, 0.38, 0.96);
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 
-// Cinematic grade: split-tone, contrast, vignette, film grain, chromatic aberration
+// Cinematic grade: balanced filmic split-tone, subtle contrast, soft vignette, fine grain
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null },
@@ -92,19 +91,19 @@ const GradeShader = {
     float rand(vec2 co) { return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec2 c = vUv - 0.5;
-      float ca = 0.0014 + rush * 0.006 + damage * 0.01;
+      float ca = 0.0008 + rush * 0.005 + damage * 0.009;
       vec3 col;
       col.r = texture2D(tDiffuse, vUv + c * ca).r;
       col.g = texture2D(tDiffuse, vUv).g;
       col.b = texture2D(tDiffuse, vUv - c * ca).b;
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      col *= mix(vec3(0.9, 1.0, 1.1), vec3(1.1, 1.0, 0.88), smoothstep(0.15, 0.75, l));
-      col = (col - 0.5) * 1.07 + 0.5;
-      col = mix(vec3(l), col, 1.1);
-      float v = smoothstep(0.94, 0.3, length(c * vec2(1.0, 0.85)));
-      col *= mix(0.58, 1.0, v);
+      col *= mix(vec3(0.94, 0.99, 1.08), vec3(1.07, 1.01, 0.92), smoothstep(0.15, 0.78, l));
+      col = (col - 0.5) * 1.06 + 0.5;
+      col = mix(vec3(l), col, 1.08);
+      float v = smoothstep(0.98, 0.34, length(c * vec2(1.0, 0.85)));
+      col *= mix(0.74, 1.0, v);
       col = mix(col, vec3(1.0, 0.15, 0.1), damage * 0.35 * (1.0 - v));
-      col += (rand(vUv * vec2(1920.0, 1080.0) + fract(time)) - 0.5) * 0.035;
+      col += (rand(vUv * vec2(1920.0, 1080.0) + fract(time)) - 0.5) * 0.016;
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }
   `
@@ -112,7 +111,10 @@ const GradeShader = {
 const gradePass = new ShaderPass(GradeShader);
 composer.addPass(gradePass);
 
-let reflector = null;
+const roadUniforms = {
+  uTime: { value: 0 },
+  uScrollZ: { value: 0 }
+};
 
 function resize() {
   const rect = container.getBoundingClientRect();
@@ -130,35 +132,40 @@ window.addEventListener('resize', resize);
 resize();
 
 // ---------------------------------------------------------------------------
-// Lighting
+// 3-Point Photoreal Dusk Lighting Rig (Cool Sky Key + Warm Rim + Cozy Lamps)
 // ---------------------------------------------------------------------------
-const hemi = new THREE.HemisphereLight(0x98b0de, 0x35251a, 0.48);
+const hemi = new THREE.HemisphereLight(0x90b2ee, 0x3b2a20, 0.68);
 scene.add(hemi);
 
-const skyLight = new THREE.DirectionalLight(0xc2d4ff, 1.28);
+const skyLight = new THREE.DirectionalLight(0xd2e4ff, 1.12);
 skyLight.position.set(6, 18, 6);
 skyLight.castShadow = true;
 skyLight.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);
 skyLight.shadow.camera.near = 1;
-skyLight.shadow.camera.far = 65;
-skyLight.shadow.camera.left = -14;
-skyLight.shadow.camera.right = 14;
-skyLight.shadow.camera.top = 18;
-skyLight.shadow.camera.bottom = -18;
-skyLight.shadow.bias = -0.0004;
-skyLight.shadow.normalBias = 0.02;
+skyLight.shadow.camera.far = 55;
+skyLight.shadow.camera.left = -10;
+skyLight.shadow.camera.right = 10;
+skyLight.shadow.camera.top = 14;
+skyLight.shadow.camera.bottom = -16;
+skyLight.shadow.bias = -0.0003;
+skyLight.shadow.normalBias = 0.015;
 scene.add(skyLight);
 scene.add(skyLight.target);
+
+const rimLight = new THREE.DirectionalLight(0xffb878, 0.88);
+rimLight.position.set(-7, 6.5, -14);
+scene.add(rimLight);
+scene.add(rimLight.target);
 
 const lampLights = [];
 const spillLights = [];
 for (let i = 0; i < (LOW ? 3 : 6); i++) {
-  const l = new THREE.PointLight(0xffb066, 62, 22, 2);
+  const l = new THREE.PointLight(0xffaa56, 14, 18, 2);
   scene.add(l);
   lampLights.push(l);
 }
 for (let i = 0; i < (LOW ? 0 : 6); i++) {
-  const l = new THREE.PointLight(0xffd7a0, 38, 16, 2);
+  const l = new THREE.PointLight(0xffd296, 6.5, 13, 2);
   scene.add(l);
   spillLights.push(l);
 }
@@ -320,102 +327,207 @@ function makeSign(text, bg, fg, w, h) {
     map: tex,
     emissiveMap: etex,
     emissive: 0xffffff,
-    emissiveIntensity: 2.0,
-    roughness: 0.4,
-    metalness: 0.1
+    emissiveIntensity: 0.68,
+    roughness: 0.36,
+    metalness: 0.14
   });
-  return new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), mat);
+  const signGrp = new THREE.Group();
+  const face = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), mat);
+  signGrp.add(face);
+  const frame = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.14, h + 0.14, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.45, metalness: 0.6 })
+  );
+  frame.position.z = -0.025;
+  signGrp.add(frame);
+  return signGrp;
+}
+
+function applyWetPuddleShader(mat) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = roadUniforms.uTime;
+    shader.uniforms.uScrollZ = roadUniforms.uScrollZ;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPos;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `
+        #include <common>
+        uniform float uTime;
+        uniform float uScrollZ;
+        varying vec3 vWorldPos;
+        float h21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+            mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }
+        float rainRipple(vec2 p, float t) {
+          vec2 cell = floor(p);
+          vec2 f = fract(p) - 0.5;
+          float rnd = h21(cell);
+          float age = fract(t * (0.8 + rnd * 0.6) + rnd * 7.3);
+          float d = length(f);
+          float ring = smoothstep(0.04, 0.0, abs(d - age * 0.44));
+          return ring * (1.0 - age) * step(0.35, rnd);
+        }
+        `
+      )
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `
+        #include <color_fragment>
+        vec2 pUV = vec2(vWorldPos.x * 0.24, (vWorldPos.z - uScrollZ) * 0.19);
+        float pN = vnoise(pUV) * 0.62 + vnoise(pUV * 2.35 + 4.1) * 0.28 + vnoise(pUV * 5.2) * 0.10;
+        float puddle = smoothstep(0.51, 0.64, pN);
+        diffuseColor.rgb *= mix(0.86, 0.40, puddle);
+        `
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        /* glsl */ `
+        #include <roughnessmap_fragment>
+        float rip = rainRipple(vec2(vWorldPos.x * 1.9, (vWorldPos.z - uScrollZ) * 1.9), uTime)
+                  + rainRipple(vec2(vWorldPos.x * 2.7 + 3.1, (vWorldPos.z - uScrollZ) * 2.7), uTime * 1.15);
+        roughnessFactor = mix(clamp(roughnessFactor * 0.92, 0.36, 0.85), 0.055, puddle);
+        roughnessFactor = clamp(roughnessFactor - rip * 0.03 * puddle, 0.035, 0.9);
+        `
+      );
+  };
 }
 
 // ---------------------------------------------------------------------------
-// Street construction
+// Street construction (Wet-Puddle Cobblestone Road + Raised Dublin Sidewalks!)
 // ---------------------------------------------------------------------------
 function buildRoad(diff, nor, rough) {
-  const length = 320;
-  if (!LOW) {
-    const dpr = renderer.getPixelRatio();
-    reflector = new Reflector(new THREE.PlaneGeometry(STREET_HALF * 2, length), {
-      clipBias: 0.003,
-      textureWidth: Math.floor(window.innerWidth * dpr * 0.5),
-      textureHeight: Math.floor(window.innerHeight * dpr * 0.5),
-      color: 0x8c96a3
-    });
-    reflector.rotation.x = -Math.PI / 2;
-    reflector.position.set(0, -0.005, -length / 2 + 20);
-    scene.add(reflector);
-  }
+  const length = 340;
+  const zCenter = -length / 2 + 32; // extends seamlessly from z = -308 to z = +32 (ZERO seam!)
 
-  const repeatX = 5;
-  const repeatY = length / 2.8;
-  for (const t of [diff, nor, rough]) {
-    if (!t) continue;
+  const cloneRep = (tex, rx, ry) => {
+    if (!tex) return null;
+    const t = tex.clone();
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(repeatX, repeatY);
-  }
-  roadTextures = [diff, nor, rough].filter(Boolean);
+    t.repeat.set(rx, ry);
+    t.needsUpdate = true;
+    return t;
+  };
 
-  const roadMat = new THREE.MeshStandardMaterial({
-    map: diff,
-    normalMap: nor,
-    normalScale: new THREE.Vector2(1.3, 1.3),
-    roughnessMap: rough,
-    roughness: 0.55,
-    metalness: 0.0,
-    color: 0x9a9a9a,
-    transparent: !LOW,
-    opacity: LOW ? 1 : 0.8,
-    envMapIntensity: 1.2
+  // Centre Henry St Granite Cobblestone Carriageway (x = -4.65..+4.65, width 9.3m)
+  const cDiff = cloneRep(diff, 3.6, length / 2.6);
+  const cNor = cloneRep(nor, 3.6, length / 2.6);
+  const cRough = cloneRep(rough, 3.6, length / 2.6);
+  roadTextures = [cDiff, cNor, cRough].filter(Boolean);
+
+  const roadMat = new THREE.MeshPhysicalMaterial({
+    map: cDiff,
+    normalMap: cNor,
+    normalScale: new THREE.Vector2(1.45, 1.45),
+    roughnessMap: cRough,
+    roughness: 0.72,
+    metalness: 0.04,
+    clearcoat: 0.34,
+    clearcoatRoughness: 0.22,
+    color: 0x7a808a,
+    envMapIntensity: 0.85
   });
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(STREET_HALF * 2, length), roadMat);
+  if (!LOW) applyWetPuddleShader(roadMat);
+
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(STREET_HALF * 2 + 8, length), roadMat);
   road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.004, -length / 2 + 20);
+  road.position.set(0, 0.004, zCenter);
   road.receiveShadow = true;
-  road.renderOrder = -1;
   scene.add(road);
 
   // Subtle wet lane guidance strips for readable 5-lane Tetris weaving
   const stripMat = new THREE.MeshBasicMaterial({
     color: 0xfff0c8,
     transparent: true,
-    opacity: 0.055,
+    opacity: 0.042,
     depthWrite: false
   });
   for (let i = -2; i <= 1; i++) {
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.05, length), stripMat);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.04, length), stripMat);
     strip.rotation.x = -Math.PI / 2;
-    strip.position.set((i + 0.5) * LANE_W, 0.009, -length / 2 + 20);
+    strip.position.set((i + 0.5) * LANE_W, 0.009, zCenter);
     scene.add(strip);
   }
 
+  // Raised Left & Right Dublin Granite Flagstone Sidewalks + Bevelled Kerbstones + Rain Gutters!
+  const sideLen = 308;
+  const sideZ = -3.0 - sideLen / 2; // starts cleanly behind O'Connell St crossing!
+  const sDiff = cloneRep(diff, 1.4, sideLen / 3.4);
+  const sNor = cloneRep(nor, 1.4, sideLen / 3.4);
+  const sRough = cloneRep(rough, 1.4, sideLen / 3.4);
+  roadTextures.push(...[sDiff, sNor, sRough].filter(Boolean));
+
+  const sidewalkMat = new THREE.MeshStandardMaterial({
+    map: sDiff,
+    normalMap: sNor,
+    normalScale: new THREE.Vector2(1.1, 1.1),
+    roughnessMap: sRough,
+    roughness: 0.72,
+    metalness: 0.02,
+    color: 0x9aa0aa,
+    envMapIntensity: 0.6
+  });
+  const kerbMat = new THREE.MeshStandardMaterial({ color: 0x5c626d, roughness: 0.48, metalness: 0.08 });
+  const gutterMat = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.25, metalness: 0.35 });
+
+  for (const side of [-1, 1]) {
+    // 2.4m wide raised pedestrian footpath (x = +/-4.65 .. +/-7.05)
+    const walk = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, sideLen), sidewalkMat);
+    walk.position.set(side * 5.85, 0.04, sideZ);
+    walk.receiveShadow = true;
+    scene.add(walk);
+    // Raised bevelled granite kerbstone edge at x = +/-4.62
+    const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.095, sideLen), kerbMat);
+    kerb.position.set(side * 4.62, 0.048, sideZ);
+    kerb.receiveShadow = true;
+    scene.add(kerb);
+    // Dark rainwater drainage channel right beside the kerb
+    const gutter = new THREE.Mesh(new THREE.PlaneGeometry(0.18, sideLen), gutterMat);
+    gutter.rotation.x = -Math.PI / 2;
+    gutter.position.set(side * 4.46, 0.008, sideZ);
+    scene.add(gutter);
+  }
+
   // Perpendicular O'Connell St / An Post GPO Luas Cross-Street (z = +3.4)
+  // Includes wide textured granite avenue floor along X (-120..+120) so Luas vista never shows open void!
   crossStreetGroup = new THREE.Group();
-  // Always keep the wet granite PBR road surface underneath for rich rain reflections!
-  const crossRoad = new THREE.Mesh(
-    new THREE.PlaneGeometry(140, 14.0),
-    new THREE.MeshStandardMaterial({
-      map: diff,
-      normalMap: nor,
-      normalScale: new THREE.Vector2(1.2, 1.2),
-      roughnessMap: rough,
-      roughness: 0.32,
-      metalness: 0.12,
-      color: 0x9aa0aa
-    })
-  );
-  crossRoad.rotation.x = -Math.PI / 2;
-  crossRoad.position.set(0, 0.011, 3.4);
-  crossRoad.receiveShadow = true;
-  crossStreetGroup.add(crossRoad);
+  const oconDiff = cloneRep(diff, 36, 3.5);
+  const oconNor = cloneRep(nor, 36, 3.5);
+  const oconMat = new THREE.MeshStandardMaterial({
+    map: oconDiff,
+    normalMap: oconNor,
+    roughness: 0.56,
+    metalness: 0.08,
+    color: 0x5c626e
+  });
+  const oconRoad = new THREE.Mesh(new THREE.PlaneGeometry(240, 26), oconMat);
+  oconRoad.rotation.x = -Math.PI / 2;
+  oconRoad.position.set(0, 0.002, 5.5);
+  oconRoad.receiveShadow = true;
+  crossStreetGroup.add(oconRoad);
 
   if (assets.oconnell) {
     crossStreetGroup.add(assets.oconnell.clone(true));
-    // Crisp glowing Dublin street signage mounted on the Blender GPO portico & Luas stop!
-    const gpoSign = makeSign('AN POST  •  GPO DUBLIN', '#065f2e', '#fde047', 12.2, 1.05);
+    const gpoSign = makeSign('AN POST  •  GPO DUBLIN', '#064e26', '#fde047', 12.2, 1.05);
     gpoSign.position.set(19.3, 4.42, -2.92);
     crossStreetGroup.add(gpoSign);
 
-    const luasSign = makeSign('LUAS RED LINE  •  O\'CONNELL ST', '#4c1d95', '#fbbf24', 4.3, 0.42);
+    const luasSign = makeSign('LUAS RED LINE  •  O\'CONNELL ST', '#3b1578', '#fbbf24', 4.3, 0.42);
     luasSign.position.set(-9.8, 3.05, 1.52);
     crossStreetGroup.add(luasSign);
 
@@ -436,7 +548,55 @@ function buildRoad(diff, nor, rough) {
 const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 0.8 });
 const massMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.95 });
 
-function buildFacadeSide(seg, side, entry) {
+function buildDublinBin() {
+  const grp = new THREE.Group();
+  const mBody = new THREE.MeshStandardMaterial({ color: 0x0d3320, roughness: 0.42, metalness: 0.55 });
+  const mGold = new THREE.MeshStandardMaterial({ color: 0xd4a938, roughness: 0.3, metalness: 0.85 });
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.20, 0.92, 12), mBody);
+  cyl.position.y = 0.46;
+  cyl.castShadow = true;
+  grp.add(cyl);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.14, 12), mBody);
+  cap.position.y = 0.96;
+  grp.add(cap);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.226, 0.226, 0.05, 12), mGold);
+  band.position.y = 0.72;
+  grp.add(band);
+  return grp;
+}
+
+const festoonWireMat = new THREE.MeshBasicMaterial({ color: 0x181a20 });
+const festoonBulbGeo = new THREE.SphereGeometry(0.068, 8, 6);
+const festoonBulbMat = new THREE.MeshStandardMaterial({
+  color: 0xffe4a8,
+  emissive: 0xffb84d,
+  emissiveIntensity: 1.55,
+  roughness: 0.15
+});
+
+function buildFestoonStrand() {
+  const g = new THREE.Group();
+  const pts = [];
+  const count = 13;
+  for (let i = 0; i <= count; i++) {
+    const t = i / count;
+    const x = (t - 0.5) * 13.6;
+    const sag = 4 * t * (1 - t) * 0.85;
+    pts.push(new THREE.Vector3(x, 6.45 - sag, 0));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.015, 5, false), festoonWireMat);
+  g.add(wire);
+  for (let i = 1; i < count; i++) {
+    const p = pts[i];
+    const b = new THREE.Mesh(festoonBulbGeo, festoonBulbMat);
+    b.position.set(p.x, p.y - 0.06, p.z);
+    g.add(b);
+  }
+  return g;
+}
+
+function buildFacadeSide(seg, side, entry, segIdx) {
   const cfg = FACADES[entry.f];
   const width = SEG_LEN;
   const height = 12.4;
@@ -444,11 +604,9 @@ function buildFacadeSide(seg, side, entry) {
 
   const model3d = assets.facades3d[entry.f];
   if (model3d) {
-    // Real 3D Blender architectural building block (pilasters, sills, cornices, chimneys, canopy!)
+    // Real 3D Blender architectural building block (varied rooflines, pilasters, balconies, canopies!)
     const b = model3d.clone(true);
-    b.position.set(x, 0, 0);
-    // In Blender front faces +Y -> in glTF faces -Z.
-    // Left side (side=-1) needs front facing +X (rotY = -PI/2); Right side (side=+1) needs -X (rotY = +PI/2).
+    b.position.set(x, 0.08, 0);
     b.rotation.y = side < 0 ? -Math.PI / 2 : Math.PI / 2;
     seg.add(b);
   } else {
@@ -458,7 +616,7 @@ function buildFacadeSide(seg, side, entry) {
         map: entry.flip ? fa.mapFlip : fa.map,
         emissiveMap: entry.flip ? fa.emFlip : fa.em,
         emissive: 0xffffff,
-        emissiveIntensity: 1.6,
+        emissiveIntensity: 0.45,
         roughness: 0.78
       })
       : new THREE.MeshStandardMaterial({ color: 0x5a3a30, roughness: 0.9 });
@@ -469,28 +627,44 @@ function buildFacadeSide(seg, side, entry) {
     seg.add(facade);
   }
 
-  // Glowing shop signs mounted cleanly along the projecting fascia
+  // Crisp framed shop signs mounted cleanly along the projecting fascia
   cfg.signs.forEach((s, idx) => {
     const text = entry.signs[idx];
     if (!text) return;
     const sign = makeSign(text, s.bg, s.fg, s.w, s.h);
     const u = entry.flip ? 1 - s.u : s.u;
     const zLocal = (side < 0 ? -1 : 1) * (u - 0.5) * width;
-    sign.position.set(x - side * 0.36, s.y * height, zLocal);
+    sign.position.set(x - side * 0.36, s.y * height + 0.08, zLocal);
     sign.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
     seg.add(sign);
   });
 
   if (assets.lamp) {
-    const lamp = assets.lamp.clone();
-    lamp.position.set(side * (STREET_HALF - 1.4), 0, -SEG_LEN / 2);
-    seg.add(lamp);
+    for (const lz of [-5.5, 5.5]) {
+      const lamp = assets.lamp.clone();
+      lamp.position.set(side * 4.95, 0.08, lz);
+      seg.add(lamp);
+      seg.userData.lights.push({ kind: 'lamp', local: new THREE.Vector3(side * 4.95, 5.05, lz), color: 0xffaa56 });
+    }
+  } else {
+    seg.userData.lights.push({ kind: 'lamp', local: new THREE.Vector3(side * 4.95, 5.05, 0), color: 0xffaa56 });
   }
 
+  // Iconic Henry St flower/wrapping-paper market stalls & green Dublin bins on the raised sidewalk
+  if (assets.marketStall && (segIdx + (side > 0 ? 1 : 0)) % 2 === 0) {
+    const stall = assets.marketStall.clone(true);
+    stall.position.set(side * 5.85, 0.08, side > 0 ? -1.5 : 2.2);
+    stall.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+    stall.scale.setScalar(0.92);
+    seg.add(stall);
+  }
+  const bin = buildDublinBin();
+  bin.position.set(side * 4.88, 0.08, side > 0 ? 3.8 : -3.4);
+  seg.add(bin);
+
   seg.userData.lights.push(
-    { kind: 'lamp', local: new THREE.Vector3(side * (STREET_HALF - 1.4), 5.0, -SEG_LEN / 2), color: 0xffb066 },
-    { kind: 'spill', local: new THREE.Vector3(side * (STREET_HALF - 1.2), 1.8, -4), color: cfg.light },
-    { kind: 'spill', local: new THREE.Vector3(side * (STREET_HALF - 1.2), 1.8, 5), color: cfg.light }
+    { kind: 'spill', local: new THREE.Vector3(side * 5.6, 3.2, -4), color: cfg.light },
+    { kind: 'spill', local: new THREE.Vector3(side * 5.6, 3.2, 5), color: cfg.light }
   );
 }
 
@@ -498,10 +672,16 @@ function buildStreetWorld() {
   for (let i = 0; i < SEG_COUNT; i++) {
     const seg = new THREE.Group();
     seg.userData.lights = [];
-    // First building block starts cleanly AFTER the perpendicular Luas cross-street (at z = -3.0)!
-    seg.position.z = -14 - i * SEG_LEN;
-    buildFacadeSide(seg, -1, LEFT_SEQ[i % LEFT_SEQ.length]);
-    buildFacadeSide(seg, 1, RIGHT_SEQ[i % RIGHT_SEQ.length]);
+    // First building block begins at z = -10.8 (flush behind the O'Connell St / GPO corner buildings!)
+    seg.position.z = -21.8 - i * SEG_LEN;
+    buildFacadeSide(seg, -1, LEFT_SEQ[i % LEFT_SEQ.length], i);
+    buildFacadeSide(seg, 1, RIGHT_SEQ[i % RIGHT_SEQ.length], i);
+    // Warm festoon string lights draped overhead across Henry Street leading the eye to The Spire!
+    for (const fz of [-5.5, 5.5]) {
+      const strand = buildFestoonStrand();
+      strand.position.z = fz;
+      seg.add(strand);
+    }
     scene.add(seg);
     streetSegments.push(seg);
   }
@@ -566,6 +746,30 @@ scene.add(rainLines);
 // ---------------------------------------------------------------------------
 // Cast helpers (MPFB2 skinned humans + Blender props, all Y-up facing +Z!)
 // ---------------------------------------------------------------------------
+let shadowTex = null;
+function attachContactShadow(parent, rx = 0.44, rz = 0.44, opacity = 0.45, yOff = 0.014) {
+  if (!shadowTex) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+    grd.addColorStop(0, 'rgba(0,0,0,0.85)');
+    grd.addColorStop(0.55, 'rgba(0,0,0,0.38)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 128, 128);
+    shadowTex = new THREE.CanvasTexture(c);
+  }
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(rx * 2, rz * 2),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity, depthWrite: false })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = yOff;
+  parent.add(mesh);
+  return mesh;
+}
+
 function cloneCast(key, scale = 1.0) {
   const src = assets.cast[key];
   const g = new THREE.Group();
@@ -597,10 +801,18 @@ function cloneHuman(key, defaultClip = 'Walk', scale = 1.0, timeScale = 1.0) {
       o.castShadow = true;
       o.receiveShadow = true;
       o.frustumCulled = false;
+      if (o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (m.envMapIntensity !== undefined) m.envMapIntensity = 0.55;
+          if (typeof m.roughness === 'number') m.roughness = Math.max(0.45, m.roughness);
+        }
+      }
     }
   });
   model.scale.setScalar(scale);
   g.add(model);
+  attachContactShadow(g, 0.42 * scale, 0.42 * scale, 0.42);
 
   const mixer = new THREE.AnimationMixer(model);
   const actions = {};
@@ -714,7 +926,7 @@ function addCrowdMember(key) {
   const h = cloneHuman(key, 'Walk', 0.96 + Math.random() * 0.08, 0.85 + Math.random() * 0.25);
   const side = Math.random() < 0.5 ? -1 : 1;
   const dir = Math.random() < 0.5 ? 1 : -1;
-  h.root.position.set(side * (4.95 + Math.random() * 1.15), 0, 8 - Math.random() * 120);
+  h.root.position.set(side * (5.1 + Math.random() * 0.85), 0.08, -4 - Math.random() * 110);
   h.root.rotation.y = dir > 0 ? 0 : Math.PI;
   scene.add(h.root);
   crowd.push({ root: h.root, mixer: h.mixer, isSkinned: h.isSkinned, dir, walk: 0.9 + Math.random() * 0.4, phase: Math.random() * 6.28 });
@@ -945,7 +1157,7 @@ function resetGame() {
 
   // Reset street buildings & perpendicular Luas cross-street back to the intersection!
   streetSegments.forEach((seg, i) => {
-    seg.position.z = -14 - i * SEG_LEN;
+    seg.position.z = -21.8 - i * SEG_LEN;
   });
   if (crossStreetGroup) {
     crossStreetGroup.visible = true;
@@ -1085,12 +1297,16 @@ function buildObstacleGroup(typeId) {
     if (h.mixer) mixers.push(h.mixer);
   } else if (typeId === 'horse_carriage') {
     g = cloneCast('horse_carriage', 0.96);
+    attachContactShadow(g, 1.05, 1.9, 0.5);
   } else if (typeId === 'horse_poop') {
     g = cloneCast('horse_poop', 1.15);
+    attachContactShadow(g, 0.48, 0.48, 0.35, 0.012);
   } else if (typeId === 'seagull_eating') {
     g = cloneCast('seagull_eating', 1.15);
+    attachContactShadow(g, 0.46, 0.52, 0.35, 0.012);
   } else if (typeId === 'street_sleeper') {
     g = cloneCast('street_sleeper', 1.0);
+    attachContactShadow(g, 0.62, 1.05, 0.45, 0.012);
   } else {
     g = cloneCast(typeId, 1.0);
   }
@@ -1294,6 +1510,7 @@ function updateCrowd(dt, dz) {
 function update(dt) {
   const time = performance.now() * 0.001;
   gradePass.uniforms.time.value = time;
+  roadUniforms.uTime.value = time;
 
   const runDz = state === 'playing' ? worldSpeed * (rushTimer > 0 ? 1.45 : 1) * dt : 0;
   const rp = rainGeo.attributes.position.array;
@@ -1388,8 +1605,10 @@ function update(dt) {
   }
 
   if (state !== 'playing') {
+    if (crossStreetGroup) crossStreetGroup.visible = false;
     const dz = 1.6 * dt;
-    for (const t of roadTextures) t.offset.y += dz / 2.8;
+    roadUniforms.uScrollZ.value += dz;
+    for (const t of roadTextures) t.offset.y += dz / (t.repeat.y > 40 ? 2.6 : 3.4);
     for (const seg of streetSegments) {
       seg.position.z += dz;
       if (seg.position.z > SEG_LEN + 12) seg.position.z -= SEG_COUNT * SEG_LEN;
@@ -1428,7 +1647,8 @@ function update(dt) {
     localStorage.setItem('hsd_best_v5', String(bestScore));
   }
 
-  for (const t of roadTextures) t.offset.y += dz / 2.8;
+  roadUniforms.uScrollZ.value += dz;
+  for (const t of roadTextures) t.offset.y += dz / (t.repeat.y > 40 ? 2.6 : 3.4);
   for (const seg of streetSegments) {
     seg.position.z += dz;
     if (seg.position.z > SEG_LEN + 12) seg.position.z -= SEG_COUNT * SEG_LEN;
@@ -1508,6 +1728,8 @@ function update(dt) {
 
   skyLight.position.set(player.x + 6, 18, 2);
   skyLight.target.position.set(player.x, 0, -8);
+  rimLight.position.set(player.x - 7, 6.5, -14);
+  rimLight.target.position.set(player.x, 1.0, 0);
 
   // Denser crowd waves (more people on Henry Street at a slower pace!)
   spawnTimer -= dt;
@@ -1776,14 +1998,17 @@ const LAZY_HUMAN_KEYS = [
 ];
 
 async function preloadRemainingHumans() {
-  for (const key of LAZY_HUMAN_KEYS) {
-    const gltf = await loadGLTF(`assets/humans/${key}.glb`);
-    if (gltf) {
-      assets.humans[key] = gltf;
-      if (key.startsWith('crowd_') && (!LOW || crowd.length < 7)) {
-        addCrowdMember(key);
+  for (let i = 0; i < LAZY_HUMAN_KEYS.length; i += 3) {
+    const batch = LAZY_HUMAN_KEYS.slice(i, i + 3);
+    await Promise.all(batch.map(async (key) => {
+      const gltf = await loadGLTF(`assets/humans/${key}.glb`);
+      if (gltf) {
+        assets.humans[key] = gltf;
+        if (key.startsWith('crowd_') && (!LOW || crowd.length < 7)) {
+          addCrowdMember(key);
+        }
       }
-    }
+    }));
   }
 }
 
@@ -1802,6 +2027,7 @@ async function boot() {
     loadGLTF('assets/models/spice_bag.glb'),
     loadGLTF('assets/models/luas_tram.glb'),
     loadGLTF('assets/models/oconnell_intersection.glb'),
+    loadGLTF('assets/models/market_stall.glb'),
     ...facadeKeys.map((k) => loadTex(FACADES[k].file)),
     ...facadeKeys.map((k) => loadGLTF(`assets/models/facade_3d_${k}.glb`)),
     ...PROP_CAST_KEYS.map((k) => loadGLTF(`assets/cast/${k}.glb`)),
@@ -1821,6 +2047,7 @@ async function boot() {
   const spiceBag = baseResults[idx++];
   const luasGltf = baseResults[idx++];
   const oconnellGltf = baseResults[idx++];
+  const stallGltf = baseResults[idx++];
   const facadeTexs = baseResults.slice(idx, idx + facadeKeys.length);
   idx += facadeKeys.length;
   const facade3dGltfs = baseResults.slice(idx, idx + facadeKeys.length);
@@ -1832,13 +2059,13 @@ async function boot() {
   if (hdr) {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     scene.environment = hdr;
-    scene.environmentIntensity = 0.85;
+    scene.environmentIntensity = 0.72;
   }
   if (cloudySky) {
     cloudySky.mapping = THREE.EquirectangularReflectionMapping;
     scene.background = cloudySky;
-    scene.backgroundBlurriness = 0.04;
-    scene.backgroundIntensity = 0.92;
+    scene.backgroundBlurriness = 0.0;
+    scene.backgroundIntensity = 0.96;
   } else if (hdr) {
     scene.background = hdr;
     scene.backgroundBlurriness = 0.45;
@@ -1862,27 +2089,34 @@ async function boot() {
         if (o.isMesh) {
           o.castShadow = true;
           o.receiveShadow = true;
+          if (o.material && typeof o.material.emissiveIntensity === 'number') {
+            o.material.emissiveIntensity = Math.min(o.material.emissiveIntensity, 0.55);
+          }
         }
       });
       assets.facades3d[k] = facade3dGltfs[i].scene;
     }
   });
 
-  const prep = (gltf) => {
+  const prep = (gltf, maxEm = 2.4) => {
     if (!gltf) return null;
     gltf.scene.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true;
         o.receiveShadow = true;
+        if (o.material && typeof o.material.emissiveIntensity === 'number') {
+          o.material.emissiveIntensity = Math.min(o.material.emissiveIntensity, maxEm);
+        }
       }
     });
     return gltf.scene;
   };
-  assets.lamp = prep(lamp);
-  assets.spire = prep(spire);
-  assets.guinnessPint = prep(chickenRoll);
-  assets.spiceBag = prep(spiceBag);
-  assets.oconnell = prep(oconnellGltf);
+  assets.lamp = prep(lamp, 1.8);
+  assets.spire = prep(spire, 3.2);
+  assets.guinnessPint = prep(chickenRoll, 1.5);
+  assets.spiceBag = prep(spiceBag, 1.5);
+  assets.oconnell = prep(oconnellGltf, 1.4);
+  assets.marketStall = prep(stallGltf, 1.0);
   assets.stork = stork;
 
   if (luasGltf) {

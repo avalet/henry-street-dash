@@ -30,18 +30,23 @@ body {
   background-position: 0 0, 12px 12px;
   color: var(--win-text);
   font-family: var(--ui-sans);
-  min-height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 12px;
-  overflow-x: hidden;
+  justify-content: space-between;
+  padding: 6px 10px;
+  overflow: hidden;
 }
 
 /* Classic Win95 bevelled outer window frame */
 .win-window {
-  width: min(1090px, 100%);
+  width: min(1160px, 100%);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   background: var(--win-face);
   border-top: 2px solid var(--win-light);
   border-left: 2px solid var(--win-light);
@@ -142,6 +147,9 @@ body {
 .game-frame {
   position: relative;
   width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
   border-top: 2px solid var(--win-shadow);
   border-left: 2px solid var(--win-shadow);
   border-right: 2px solid var(--win-light);
@@ -153,7 +161,8 @@ body {
 .viewport-3d {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 100%;
+  min-height: 0;
   background: #0b1120;
   overflow: hidden;
 }
@@ -596,8 +605,9 @@ body {
 
 /* Win95 Bottom Control Dock (Left thumb steer, Right thumb Jump/Duck/Punch!) */
 .control-dock {
-  width: min(1090px, 100%);
-  margin-top: 8px;
+  width: min(1160px, 100%);
+  margin-top: 6px;
+  flex-shrink: 0;
   background: var(--win-face);
   border-top: 2px solid var(--win-light);
   border-left: 2px solid var(--win-light);
