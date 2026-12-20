@@ -122,49 +122,62 @@ def render_cloudy_dublin_sky():
     l.new(div_y.outputs["Value"], comb.inputs["Y"])
     comb.inputs["Z"].default_value = 1.0
 
-    # Moody Irish twilight dusk sky gradient (indigo zenith -> slate blue -> cool mist -> warm horizon break)
+    # Overcast moody Irish raincloud sky gradient (charcoal zenith -> cool slate -> pale misty overcast horizon)
     sky_ramp = n.new("ShaderNodeValToRGB")
     e0 = sky_ramp.color_ramp.elements[0]
     e0.position = 0.0
-    e0.color = (0.07, 0.09, 0.14, 1.0)
+    e0.color = (0.14, 0.16, 0.19, 1.0)
     e1 = sky_ramp.color_ramp.elements[1]
     e1.position = 0.55
-    e1.color = (0.05, 0.09, 0.18, 1.0)
-    eh = sky_ramp.color_ramp.elements.new(0.025)
-    eh.color = (0.36, 0.25, 0.22, 1.0)  # muted copper-amber glow low on the horizon
-    el = sky_ramp.color_ramp.elements.new(0.16)
-    el.color = (0.14, 0.19, 0.30, 1.0)
+    e1.color = (0.17, 0.19, 0.23, 1.0)
+    eh = sky_ramp.color_ramp.elements.new(0.03)
+    eh.color = (0.34, 0.36, 0.40, 1.0)  # misty Dublin rain-haze at horizon
+    el = sky_ramp.color_ramp.elements.new(0.18)
+    el.color = (0.24, 0.27, 0.31, 1.0)
     l.new(sep.outputs["Z"], sky_ramp.inputs["Fac"])
 
-    # Billowing cumulus cloud density + sun-lit highlight offset sample
+    # Dense layered Irish raincloud banks (thick coverage + mid-level wisps!)
     cloud_noise = n.new("ShaderNodeTexNoise")
-    cloud_noise.inputs["Scale"].default_value = 0.24
-    cloud_noise.inputs["Detail"].default_value = 12.0
-    cloud_noise.inputs["Roughness"].default_value = 0.62
-    cloud_noise.inputs["Distortion"].default_value = 0.45
+    cloud_noise.inputs["Scale"].default_value = 0.22
+    cloud_noise.inputs["Detail"].default_value = 14.0
+    cloud_noise.inputs["Roughness"].default_value = 0.68
+    cloud_noise.inputs["Distortion"].default_value = 0.55
     l.new(comb.outputs["Vector"], cloud_noise.inputs["Vector"])
 
-    # Second displaced noise shifted toward sunset direction (+Y/+X) for self-shadowing & warm silver rims!
+    # Second higher-frequency overcast deck for heavy turbulent cloud belly texture
+    cloud_detail = n.new("ShaderNodeTexNoise")
+    cloud_detail.inputs["Scale"].default_value = 0.55
+    cloud_detail.inputs["Detail"].default_value = 10.0
+    cloud_detail.inputs["Roughness"].default_value = 0.65
+    l.new(comb.outputs["Vector"], cloud_detail.inputs["Vector"])
+
+    blend_n = n.new("ShaderNodeMath")
+    blend_n.operation = "MULTIPLY_ADD"
+    blend_n.inputs[1].default_value = 0.35
+    l.new(cloud_detail.outputs["Fac"], blend_n.inputs[0])
+    l.new(cloud_noise.outputs["Fac"], blend_n.inputs[2])
+
+    # Second displaced noise for overcast directional cloud shading
     add_off = n.new("ShaderNodeVectorMath")
     add_off.operation = "ADD"
-    add_off.inputs[1].default_value = (0.18, 0.22, 0.0)
+    add_off.inputs[1].default_value = (0.16, 0.20, 0.0)
     l.new(comb.outputs["Vector"], add_off.inputs[0])
 
     cloud_sun = n.new("ShaderNodeTexNoise")
-    cloud_sun.inputs["Scale"].default_value = 0.24
-    cloud_sun.inputs["Detail"].default_value = 10.0
-    cloud_sun.inputs["Roughness"].default_value = 0.60
-    cloud_sun.inputs["Distortion"].default_value = 0.45
+    cloud_sun.inputs["Scale"].default_value = 0.22
+    cloud_sun.inputs["Detail"].default_value = 12.0
+    cloud_sun.inputs["Roughness"].default_value = 0.65
+    cloud_sun.inputs["Distortion"].default_value = 0.55
     l.new(add_off.outputs["Vector"], cloud_sun.inputs["Vector"])
 
-    # Cloud alpha coverage
+    # Heavy overcast cloud coverage (~85-90% cloudy grey sky!)
     cov = n.new("ShaderNodeMapRange")
     cov.clamp = True
-    cov.inputs["From Min"].default_value = 0.44
-    cov.inputs["From Max"].default_value = 0.70
-    l.new(cloud_noise.outputs["Fac"], cov.inputs["Value"])
+    cov.inputs["From Min"].default_value = 0.22
+    cov.inputs["From Max"].default_value = 0.68
+    l.new(blend_n.outputs["Value"], cov.inputs["Value"])
 
-    # Self-shadow difference (bright rim where cloud faces horizon sun!)
+    # Self-shadow difference (cool dark raincloud bellies + pale overcast silver tops)
     diff = n.new("ShaderNodeMath")
     diff.operation = "SUBTRACT"
     l.new(cloud_noise.outputs["Fac"], diff.inputs[0])
@@ -172,15 +185,15 @@ def render_cloudy_dublin_sky():
 
     lit_ramp = n.new("ShaderNodeValToRGB")
     lr0 = lit_ramp.color_ramp.elements[0]
-    lr0.position = 0.35
-    lr0.color = (0.10, 0.12, 0.18, 1.0)  # deep storm raincloud underbelly
+    lr0.position = 0.28
+    lr0.color = (0.13, 0.14, 0.17, 1.0)  # heavy dark storm raincloud belly
     lr1 = lit_ramp.color_ramp.elements[1]
-    lr1.position = 0.62
-    lr1.color = (0.56, 0.48, 0.46, 1.0)  # warm dusk-lit cloud silver/peach edge
+    lr1.position = 0.68
+    lr1.color = (0.50, 0.52, 0.56, 1.0)  # bright diffused grey overcast break
     light_map = n.new("ShaderNodeMapRange")
     light_map.clamp = True
-    light_map.inputs["From Min"].default_value = -0.06
-    light_map.inputs["From Max"].default_value = 0.08
+    light_map.inputs["From Min"].default_value = -0.07
+    light_map.inputs["From Max"].default_value = 0.07
     l.new(diff.outputs["Value"], light_map.inputs["Value"])
     l.new(light_map.outputs["Result"], lit_ramp.inputs["Fac"])
 
@@ -248,12 +261,13 @@ def build_luas_tram():
         # Roof equipment shroud
         add_box(f"RoofPod_{car_i}", (cx, 0, 3.30), (8.6, 1.85, 0.28), m_silver, bevel=0.06)
 
-        # Warm lit passenger windows & sliding doors along both sides (+Y and -Y)
+        # Warm lit passenger windows & sliding doors along both sides (+Y and -Y) — cleanly offset to prevent z-fighting!
         for wx in (-3.6, -1.8, 0.0, 1.8, 3.6):
             for sy in (-1, 1):
-                # Glowing interior pane recessed slightly behind dark window frame
-                add_box(f"WinGlow_{car_i}_{wx}_{sy}", (cx + wx, sy * 1.19, 2.02), (1.42, 0.04, 1.18), m_interior)
-                add_box(f"WinFrame_{car_i}_{wx}_{sy}", (cx + wx, sy * 1.20, 2.02), (1.48, 0.02, 0.06), m_dark)
+                add_box(f"WinGlow_{car_i}_{wx}_{sy}", (cx + wx, sy * 1.18, 2.02), (1.42, 0.04, 1.18), m_interior)
+                add_box(f"WinTopBar_{car_i}_{wx}_{sy}", (cx + wx, sy * 1.215, 2.63), (1.48, 0.03, 0.07), m_dark)
+                add_box(f"WinBotBar_{car_i}_{wx}_{sy}", (cx + wx, sy * 1.215, 1.42), (1.48, 0.03, 0.07), m_dark)
+                add_box(f"WinMullion_{car_i}_{wx}_{sy}", (cx + wx, sy * 1.215, 2.02), (0.06, 0.03, 1.18), m_dark)
 
         # Bogies / wheels
         for bx in (-2.8, 2.8):
@@ -406,6 +420,9 @@ import sys
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if args == ["sky"]:
     render_cloudy_dublin_sky()
+elif args == ["sky_luas"]:
+    render_cloudy_dublin_sky()
+    build_luas_tram()
 else:
     render_cloudy_dublin_sky()
     build_luas_tram()

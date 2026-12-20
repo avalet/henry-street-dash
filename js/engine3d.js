@@ -46,8 +46,8 @@ const pintRack = document.getElementById('pintRack');
 // Renderer, camera, post-processing
 // ---------------------------------------------------------------------------
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x1b2436, 0.0072);
-scene.background = new THREE.Color(0x1b2436);
+scene.fog = new THREE.FogExp2(0x2a2f38, 0.0068);
+scene.background = new THREE.Color(0x2a2f38);
 
 const camera = new THREE.PerspectiveCamera(53, 16 / 9, 0.1, 400);
 camera.position.set(0, 2.35, 5.0);
@@ -242,7 +242,7 @@ const MAX_LANE = 2;
 const ALL_LANES = [-2, -1, 0, 1, 2];
 const STREET_HALF = 7.0;
 const SEG_LEN = 22;
-const SEG_COUNT = 12;
+const SEG_COUNT = 14;
 const SPAWN_Z = -54;
 
 const FACADES = {
@@ -464,15 +464,13 @@ function buildRoad(diff, nor, rough) {
     scene.add(strip);
   }
 
-  // Raised Left & Right Dublin Granite Flagstone Sidewalks + Bevelled Kerbstones + Rain Gutters!
-  const sideLen = 308;
-  const sideZ = -3.0 - sideLen / 2; // starts cleanly behind O'Connell St crossing!
-  const sDiff = cloneRep(diff, 1.4, sideLen / 3.4);
-  const sNor = cloneRep(nor, 1.4, sideLen / 3.4);
-  const sRough = cloneRep(rough, 1.4, sideLen / 3.4);
-  roadTextures.push(...[sDiff, sNor, sRough].filter(Boolean));
+  // Shared Raised Dublin Flagstone Sidewalks, Kerbstones & Gutters
+  // Attached per scrolling segment (+ O'Connell St corner) so sidewalks NEVER cut off on either end!
+  const sDiff = cloneRep(diff, 1.4, SEG_LEN / 3.4);
+  const sNor = cloneRep(nor, 1.4, SEG_LEN / 3.4);
+  const sRough = cloneRep(rough, 1.4, SEG_LEN / 3.4);
 
-  const sidewalkMat = new THREE.MeshStandardMaterial({
+  streetAssets.sidewalkMat = new THREE.MeshStandardMaterial({
     map: sDiff,
     normalMap: sNor,
     normalScale: new THREE.Vector2(1.1, 1.1),
@@ -480,28 +478,13 @@ function buildRoad(diff, nor, rough) {
     roughness: 0.72,
     metalness: 0.02,
     color: 0x9aa0aa,
-    envMapIntensity: 0.6
+    envMapIntensity: 0.55
   });
-  const kerbMat = new THREE.MeshStandardMaterial({ color: 0x5c626d, roughness: 0.48, metalness: 0.08 });
-  const gutterMat = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.25, metalness: 0.35 });
-
-  for (const side of [-1, 1]) {
-    // 2.4m wide raised pedestrian footpath (x = +/-4.65 .. +/-7.05)
-    const walk = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, sideLen), sidewalkMat);
-    walk.position.set(side * 5.85, 0.04, sideZ);
-    walk.receiveShadow = true;
-    scene.add(walk);
-    // Raised bevelled granite kerbstone edge at x = +/-4.62
-    const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.095, sideLen), kerbMat);
-    kerb.position.set(side * 4.62, 0.048, sideZ);
-    kerb.receiveShadow = true;
-    scene.add(kerb);
-    // Dark rainwater drainage channel right beside the kerb
-    const gutter = new THREE.Mesh(new THREE.PlaneGeometry(0.18, sideLen), gutterMat);
-    gutter.rotation.x = -Math.PI / 2;
-    gutter.position.set(side * 4.46, 0.008, sideZ);
-    scene.add(gutter);
-  }
+  streetAssets.kerbMat = new THREE.MeshStandardMaterial({ color: 0x5c626d, roughness: 0.48, metalness: 0.08 });
+  streetAssets.gutterMat = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.25, metalness: 0.35 });
+  streetAssets.grateMat = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.35, metalness: 0.75 });
+  streetAssets.bollardMat = new THREE.MeshStandardMaterial({ color: 0x0c0e12, roughness: 0.35, metalness: 0.85 });
+  streetAssets.goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a938, roughness: 0.25, metalness: 0.90 });
 
   // Perpendicular O'Connell St / An Post GPO Luas Cross-Street (z = +3.4)
   // Includes wide textured granite avenue floor along X (-120..+120) so Luas vista never shows open void!
@@ -520,6 +503,24 @@ function buildRoad(diff, nor, rough) {
   oconRoad.position.set(0, 0.002, 5.5);
   oconRoad.receiveShadow = true;
   crossStreetGroup.add(oconRoad);
+
+  // Corner return sidewalks connecting Henry St (z = -10.8) cleanly to O'Connell St crossing (z = +1.0)!
+  const cornerLen = 11.82;
+  const cornerZ = -4.9;
+  for (const side of [-1, 1]) {
+    const cWalk = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, cornerLen), streetAssets.sidewalkMat);
+    cWalk.position.set(side * 5.85, 0.04, cornerZ);
+    cWalk.receiveShadow = true;
+    crossStreetGroup.add(cWalk);
+    const cKerb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.095, cornerLen), streetAssets.kerbMat);
+    cKerb.position.set(side * 4.62, 0.048, cornerZ);
+    cKerb.receiveShadow = true;
+    crossStreetGroup.add(cKerb);
+    const cGutter = new THREE.Mesh(new THREE.PlaneGeometry(0.18, cornerLen), streetAssets.gutterMat);
+    cGutter.rotation.x = -Math.PI / 2;
+    cGutter.position.set(side * 4.46, 0.008, cornerZ);
+    crossStreetGroup.add(cGutter);
+  }
 
   if (assets.oconnell) {
     crossStreetGroup.add(assets.oconnell.clone(true));
@@ -547,6 +548,7 @@ function buildRoad(diff, nor, rough) {
 
 const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 0.8 });
 const massMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.95 });
+const streetAssets = {};
 
 function buildDublinBin() {
   const grp = new THREE.Group();
@@ -574,7 +576,7 @@ const festoonBulbMat = new THREE.MeshStandardMaterial({
   roughness: 0.15
 });
 
-function buildFestoonStrand() {
+function buildFestoonStrand(withBunting = false) {
   const g = new THREE.Group();
   const pts = [];
   const count = 13;
@@ -587,13 +589,44 @@ function buildFestoonStrand() {
   const curve = new THREE.CatmullRomCurve3(pts);
   const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.015, 5, false), festoonWireMat);
   g.add(wire);
+  const buntCols = [0x169b62, 0xffffff, 0xff883e]; // Irish tricolour festival pennants!
   for (let i = 1; i < count; i++) {
     const p = pts[i];
     const b = new THREE.Mesh(festoonBulbGeo, festoonBulbMat);
     b.position.set(p.x, p.y - 0.06, p.z);
     g.add(b);
+    if (withBunting && i % 2 === 0) {
+      const flag = new THREE.Mesh(
+        new THREE.ConeGeometry(0.16, 0.34, 3),
+        new THREE.MeshStandardMaterial({ color: buntCols[(i / 2) % 3], roughness: 0.72 })
+      );
+      flag.rotation.z = Math.PI;
+      flag.position.set(p.x, p.y - 0.24, p.z);
+      g.add(flag);
+    }
   }
   return g;
+}
+
+function buildFlowerBasket() {
+  const grp = new THREE.Group();
+  const pot = new THREE.Mesh(
+    new THREE.ConeGeometry(0.22, 0.22, 10),
+    new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.85 })
+  );
+  pot.rotation.x = Math.PI;
+  grp.add(pot);
+  const cols = [0xd9265e, 0xf59e0b, 0xa855f7, 0x22c55e];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const fl = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085, 7, 6),
+      new THREE.MeshStandardMaterial({ color: cols[i % cols.length], roughness: 0.65 })
+    );
+    fl.position.set(Math.cos(a) * 0.14, 0.12 + (i % 2) * 0.05, Math.sin(a) * 0.14);
+    grp.add(fl);
+  }
+  return grp;
 }
 
 function buildFacadeSide(seg, side, entry, segIdx) {
@@ -601,6 +634,40 @@ function buildFacadeSide(seg, side, entry, segIdx) {
   const width = SEG_LEN;
   const height = 12.4;
   const x = side * STREET_HALF;
+
+  // Seamless segment-locked raised Dublin footpath + bevelled kerbstone + drainage gutter + storm grates + bollards!
+  if (streetAssets.sidewalkMat) {
+    const sWalk = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, SEG_LEN + 0.04), streetAssets.sidewalkMat);
+    sWalk.position.set(side * 5.85, 0.04, 0);
+    sWalk.receiveShadow = true;
+    seg.add(sWalk);
+
+    const sKerb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.095, SEG_LEN + 0.04), streetAssets.kerbMat);
+    sKerb.position.set(side * 4.62, 0.048, 0);
+    sKerb.receiveShadow = true;
+    seg.add(sKerb);
+
+    const sGutter = new THREE.Mesh(new THREE.PlaneGeometry(0.18, SEG_LEN + 0.04), streetAssets.gutterMat);
+    sGutter.rotation.x = -Math.PI / 2;
+    sGutter.position.set(side * 4.46, 0.008, 0);
+    seg.add(sGutter);
+
+    for (const gz of [-7.0, 0.0, 7.0]) {
+      const grate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.015, 0.42), streetAssets.grateMat);
+      grate.position.set(side * 4.46, 0.011, gz);
+      seg.add(grate);
+    }
+
+    for (const bz of [-8.0, 0.0, 8.0]) {
+      const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.86, 10), streetAssets.bollardMat);
+      bol.position.set(side * 4.78, 0.51, bz);
+      bol.castShadow = true;
+      seg.add(bol);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), streetAssets.goldMat);
+      cap.position.set(side * 4.78, 0.94, bz);
+      seg.add(cap);
+    }
+  }
 
   const model3d = assets.facades3d[entry.f];
   if (model3d) {
@@ -644,6 +711,9 @@ function buildFacadeSide(seg, side, entry, segIdx) {
       const lamp = assets.lamp.clone();
       lamp.position.set(side * 4.95, 0.08, lz);
       seg.add(lamp);
+      const basket = buildFlowerBasket();
+      basket.position.set(side * 4.70, 4.18, lz);
+      seg.add(basket);
       seg.userData.lights.push({ kind: 'lamp', local: new THREE.Vector3(side * 4.95, 5.05, lz), color: 0xffaa56 });
     }
   } else {
@@ -676,9 +746,9 @@ function buildStreetWorld() {
     seg.position.z = -21.8 - i * SEG_LEN;
     buildFacadeSide(seg, -1, LEFT_SEQ[i % LEFT_SEQ.length], i);
     buildFacadeSide(seg, 1, RIGHT_SEQ[i % RIGHT_SEQ.length], i);
-    // Warm festoon string lights draped overhead across Henry Street leading the eye to The Spire!
+    // Warm festoon string lights + alternating Irish bunting draped overhead across Henry Street!
     for (const fz of [-5.5, 5.5]) {
-      const strand = buildFestoonStrand();
+      const strand = buildFestoonStrand(fz > 0 && i % 2 === 1);
       strand.position.z = fz;
       seg.add(strand);
     }
@@ -691,6 +761,13 @@ function buildStreetWorld() {
     spire.position.set(0, 0, -230);
     spire.scale.setScalar(1.9);
     scene.add(spire);
+    // Circular Dublin granite plaza plinth & warm dusk uplight at The Spire base!
+    const plaza = new THREE.Mesh(
+      new THREE.CylinderGeometry(7.2, 7.6, 0.22, 24),
+      new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.55 })
+    );
+    plaza.position.set(0, 0.11, -230);
+    scene.add(plaza);
   }
 }
 
@@ -724,8 +801,7 @@ function updateLightPools() {
 }
 
 // ---------------------------------------------------------------------------
-// Rain
-// ---------------------------------------------------------------------------
+// Rain streaks + puddle splash rings
 const RAIN_COUNT = LOW ? 220 : 520;
 const rainPositions = new Float32Array(RAIN_COUNT * 6);
 for (let i = 0; i < RAIN_COUNT; i++) {
@@ -742,6 +818,18 @@ const rainLines = new THREE.LineSegments(
 );
 rainLines.frustumCulled = false;
 scene.add(rainLines);
+
+const SPLASH_COUNT = LOW ? 8 : 20;
+const splashGeo = new THREE.RingGeometry(0.05, 0.095, 16);
+const splashes = [];
+for (let i = 0; i < SPLASH_COUNT; i++) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xd8e4f5, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+  const m = new THREE.Mesh(splashGeo, mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set((Math.random() - 0.5) * 8.4, 0.015, 1.5 - Math.random() * 28);
+  scene.add(m);
+  splashes.push({ mesh: m, mat, life: Math.random(), speed: 1.5 + Math.random() * 1.2 });
+}
 
 // ---------------------------------------------------------------------------
 // Cast helpers (MPFB2 skinned humans + Blender props, all Y-up facing +Z!)
@@ -1529,6 +1617,18 @@ function update(dt) {
   }
   rainGeo.attributes.position.needsUpdate = true;
 
+  for (const sp of splashes) {
+    sp.life += dt * sp.speed;
+    if (sp.life >= 1) {
+      sp.life = 0;
+      sp.mesh.position.set((Math.random() - 0.5) * 8.4, 0.015, 1.5 - Math.random() * 28);
+    } else {
+      sp.mesh.position.z += runDz;
+    }
+    sp.mesh.scale.setScalar(0.5 + sp.life * 2.4);
+    sp.mat.opacity = (1 - sp.life) * 0.32;
+  }
+
   if (!ready) return;
 
   // --- DUBLIN LUAS RED LINE DROP-OFF INTRO CUTSCENE (Perpendicular Cross-Street!) ---
@@ -1604,22 +1704,20 @@ function update(dt) {
     return;
   }
 
+  if (state === 'paused' || state === 'gameover') return;
+
   if (state !== 'playing') {
-    if (crossStreetGroup) crossStreetGroup.visible = false;
-    const dz = 1.6 * dt;
-    roadUniforms.uScrollZ.value += dz;
-    for (const t of roadTextures) t.offset.y += dz / (t.repeat.y > 40 ? 2.6 : 3.4);
-    for (const seg of streetSegments) {
-      seg.position.z += dz;
-      if (seg.position.z > SEG_LEN + 12) seg.position.z -= SEG_COUNT * SEG_LEN;
+    if (crossStreetGroup) {
+      crossStreetGroup.visible = true;
+      crossStreetGroup.position.z = 0;
     }
-    updateCrowd(dt, dz);
+    updateCrowd(dt, 0);
     if (playerRig && playerRig.mixer) {
       playerRig.play('Idle', 0.2, 0.9, false);
       playerRig.mixer.update(dt);
     }
-    camera.position.set(Math.sin(time * 0.25) * 1.4, 2.2 + Math.sin(time * 0.4) * 0.12, 5.0);
-    camera.lookAt(0, 1.5, -20);
+    camera.position.set(Math.sin(time * 0.32) * 1.6, 2.55 + Math.sin(time * 0.45) * 0.10, 6.2);
+    camera.lookAt(Math.sin(time * 0.22) * 2.5, 1.8, -16);
     updateLightPools();
     return;
   }
@@ -1648,7 +1746,7 @@ function update(dt) {
   }
 
   roadUniforms.uScrollZ.value += dz;
-  for (const t of roadTextures) t.offset.y += dz / (t.repeat.y > 40 ? 2.6 : 3.4);
+  for (const t of roadTextures) t.offset.y += dz / 2.6;
   for (const seg of streetSegments) {
     seg.position.z += dz;
     if (seg.position.z > SEG_LEN + 12) seg.position.z -= SEG_COUNT * SEG_LEN;

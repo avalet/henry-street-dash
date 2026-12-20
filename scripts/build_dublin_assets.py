@@ -144,17 +144,25 @@ def build_penneys():
     export_glb("penneys_block.glb")
 
 
-# 3. DUBLIN VICTORIAN CAST-IRON STREETLAMP
+# 3. DUBLIN VICTORIAN CAST-IRON STREETLAMP (sculpted ribs, finial, & fluted pedestal)
 def build_lamp():
     reset_scene()
-    iron = make_mat("CastIron", (0.06, 0.08, 0.09), roughness=0.35, metallic=0.88)
-    lantern = make_mat("WarmLantern", (1.0, 0.84, 0.45), roughness=0.1, emission=(1.0, 0.82, 0.40), emission_strength=6.5)
+    iron = make_mat("CastIron", (0.05, 0.07, 0.08), roughness=0.32, metallic=0.88)
+    gold = make_mat("LampGold", (0.86, 0.68, 0.22), roughness=0.28, metallic=0.90)
+    lantern = make_mat("WarmLantern", (1.0, 0.84, 0.45), roughness=0.1, emission=(1.0, 0.82, 0.40), emission_strength=2.4)
 
-    add_cyl("BasePedestal", (0, 0, 0.5), 0.22, 1.0, iron, verts=12)
-    add_cyl("Pole", (0, 0, 2.6), 0.09, 4.4, iron, verts=12)
-    add_cyl("Collar", (0, 0, 4.65), 0.18, 0.18, iron, verts=12)
-    add_cone("LanternGlass", (0, 0, 5.05), 0.15, 0.26, 0.58, lantern, verts=6)
-    add_cone("LanternCap", (0, 0, 5.45), 0.30, 0.03, 0.26, iron, verts=6)
+    add_cyl("BasePlinth", (0, 0, 0.14), 0.26, 0.28, iron, verts=14)
+    add_cyl("BasePedestal", (0, 0, 0.62), 0.19, 0.82, iron, verts=14)
+    add_cyl("BaseRing", (0, 0, 1.06), 0.15, 0.10, gold, verts=14)
+    add_cyl("Pole", (0, 0, 2.75), 0.082, 3.4, iron, verts=12)
+    add_cyl("Collar", (0, 0, 4.50), 0.18, 0.16, iron, verts=12)
+    add_box("CrossBar", (0, 0, 4.42), (0.68, 0.05, 0.05), iron)
+    add_cone("LanternGlass", (0, 0, 4.92), 0.15, 0.25, 0.56, lantern, verts=6)
+    for r_i in range(6):
+        ang = r_i * math.tau / 6
+        add_box(f"Rib_{r_i}", (math.cos(ang) * 0.21, math.sin(ang) * 0.21, 4.92), (0.024, 0.024, 0.58), iron, rot=(0, 0, ang))
+    add_cone("LanternCap", (0, 0, 5.32), 0.29, 0.03, 0.24, iron, verts=6)
+    add_cyl("FinialSpike", (0, 0, 5.52), 0.022, 0.22, gold, verts=8)
 
     export_glb("dublin_lamp.glb")
 
