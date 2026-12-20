@@ -40,6 +40,8 @@ const goStats = document.getElementById('goStats');
 const startBtn = document.getElementById('startBtn');
 const muteBtn = document.getElementById('muteBtn');
 const pauseBtn = document.getElementById('pauseBtn');
+const punchBtn = document.getElementById('punchBtn');
+const pintRack = document.getElementById('pintRack');
 
 // ---------------------------------------------------------------------------
 // Renderer, camera, post-processing
@@ -805,6 +807,43 @@ let comboTimer = 0;
 let rushTimer = 0;
 let punchesLanded = 0;
 let rollsGrabbed = 0;
+let punchAmmo = 0; // 2 punches per Guinness pint drunk (1st splits the G, 2nd finishes it!)
+
+function makePintSVG(isSplitG) {
+  // Tulip Guinness pint icon: full stout + creamy head, OR "Split the G" half-drunk right across the middle of the G!
+  if (!isSplitG) {
+    return `<svg class="pint-svg" viewBox="0 0 24 36" aria-hidden="true">
+      <path d="M4,3 L20,3 L18,19 L17,33 L7,33 L6,19 Z" fill="#0d0907" stroke="#c8a858" stroke-width="1.4"/>
+      <path d="M4.4,3.5 L19.6,3.5 L19.1,9.5 L4.9,9.5 Z" fill="#f5ecd7"/>
+      <text x="12" y="21.5" text-anchor="middle" fill="#f5d061" font-size="11" font-weight="900" font-family="Georgia,serif">G</text>
+    </svg>`;
+  }
+  return `<svg class="pint-svg split-g" viewBox="0 0 24 36" aria-hidden="true">
+    <path d="M4,3 L20,3 L18,19 L17,33 L7,33 L6,19 Z" fill="rgba(255,255,255,0.14)" stroke="#fde047" stroke-width="1.5"/>
+    <path d="M6.1,18.5 L17.9,18.5 L17,33 L7,33 Z" fill="#0d0907"/>
+    <rect x="6.0" y="16.4" width="12.0" height="2.6" rx="0.8" fill="#f5ecd7"/>
+    <text x="12" y="21.5" text-anchor="middle" fill="#fde047" font-size="11" font-weight="900" font-family="Georgia,serif">G</text>
+  </svg>`;
+}
+
+function renderPunchButton() {
+  if (!punchBtn || !pintRack) return;
+  if (punchAmmo <= 0) {
+    punchBtn.classList.add('hidden');
+    pintRack.innerHTML = '';
+    return;
+  }
+  punchBtn.classList.remove('hidden');
+  const fullPints = Math.floor(punchAmmo / 2);
+  const hasSplitG = (punchAmmo % 2) === 1;
+  const maxFullIcons = 5;
+  let html = '';
+  const shownFull = Math.min(fullPints, maxFullIcons);
+  for (let i = 0; i < shownFull; i++) html += makePintSVG(false);
+  if (fullPints > maxFullIcons) html += `<span class="pint-more">+${fullPints - maxFullIcons}</span>`;
+  if (hasSplitG) html += makePintSVG(true);
+  pintRack.innerHTML = html;
+}
 
 const player = {
   lane: 0, targetLane: 0, x: 0, y: 0, vy: 0,
@@ -871,9 +910,10 @@ function clearEntities() {
 
 function prepopulateInitialCrowd() {
   // Pack Henry Street right from second 0 so there's zero empty waiting time!
+  // Wave 1 (z = -22) guarantees an early Guinness pint so the player can unlock Punch right away!
   const zRows = [-14, -22, -30, -39, -48];
   zRows.forEach((zPos, i) => {
-    spawnWave(zPos, i === 0 ? 0 : null);
+    spawnWave(zPos, i === 0 ? 0 : null, i === 1);
   });
 }
 
@@ -897,6 +937,8 @@ function resetGame() {
   rushTimer = 0;
   punchesLanded = 0;
   rollsGrabbed = 0;
+  punchAmmo = 0;
+  renderPunchButton();
   Object.assign(player, { lane: 0, targetLane: 0, x: 0, y: 0, vy: 0, duckTimer: 0, punchTimer: 0, invulnTimer: 0, hp: 3, walkPhase: 0 });
   playerGroup.position.set(0, 0, 0);
   playerGroup.rotation.set(0, 0, 0);
@@ -974,9 +1016,18 @@ function triggerAction(action) {
     if (player.y > 0) player.vy = -12;
     Audio.sfxDuck();
   } else if (action === 'punch') {
+    if (punchAmmo <= 0) {
+      addPopup('🍺 DRINK A GUINNESS TO PUNCH!', new THREE.Vector3(player.x, 2.0, 0), '#f5ecd7', false);
+      return;
+    }
     if (player.punchTimer <= 0.05) {
+      const wasFullPint = (punchAmmo % 2) === 0;
+      punchAmmo = Math.max(0, punchAmmo - 1);
+      renderPunchButton();
       player.punchTimer = 0.32;
       Audio.sfxPunchSwing();
+      const wp = new THREE.Vector3(player.x, 2.15, -0.4);
+      addPopup(wasFullPint ? '🍺 SPLIT THE G!' : '🍺 PINT FINISHED!', wp, wasFullPint ? '#fde047' : '#f5ecd7', false);
       checkPunchHits(false);
     }
   }
@@ -1076,7 +1127,7 @@ function addObstacleAt(typeId, laneVal, zPos, occupiedLanes = null, canShift = f
   });
 }
 
-function spawnWave(zOverride = SPAWN_Z, forcedOpenLane = null) {
+function spawnWave(zOverride = SPAWN_Z, forcedOpenLane = null, forcePint = false) {
   // Crowded slower Tetris density: 2-3 lanes early, 3-4 lanes mid/late (always >= 1 open gap!)
   waveCount = 1 + Math.floor(distance / 75);
   let targetFill = 2;
@@ -1158,9 +1209,9 @@ function spawnWave(zOverride = SPAWN_Z, forcedOpenLane = null) {
     used.add(lane);
   }
 
-  // Spawn a Pint of Guinness or Spice Bag inside the open Tetris gap (rarer & more rewarding!)
-  if (Math.random() < 0.22) {
-    const kind = Math.random() < 0.12 ? 'spicebag' : 'pint';
+  // Spawn a Pint of Guinness or Spice Bag inside the open Tetris gap (rarer & fuels 2 punches!)
+  if (forcePint || Math.random() < 0.28) {
+    const kind = (!forcePint && Math.random() < 0.12) ? 'spicebag' : 'pint';
     const src = kind === 'spicebag' ? assets.spiceBag : assets.guinnessPint;
     const holder = new THREE.Group();
     if (src) {
@@ -1573,10 +1624,12 @@ function update(dt) {
         Audio.sfxSpiceBag();
       } else {
         rollsGrabbed++;
+        punchAmmo += 2;
+        renderPunchButton();
         const pts = 25 * combo;
         distance += pts;
         spawn3DParticles(wp, 10, 0xfbbf24);
-        addPopup(`🍺 PINT OF GUINNESS! +${pts}m`, wp, '#fde047', false);
+        addPopup(`🍺 GUINNESS! +2 PUNCHES`, wp, '#fde047', false);
         Audio.sfxPickup();
       }
     }

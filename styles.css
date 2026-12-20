@@ -288,13 +288,47 @@ body {
 }
 
 .win-btn.punch {
-  background: #c93b2b;
-  color: #ffffe1;
+  background: #141414;
+  color: #fde047;
   text-shadow: 1px 1px 0 #000;
+  gap: 6px;
 }
 
 .win-btn.punch:hover:not(:disabled) {
-  background: #d94c3c;
+  background: #24201c;
+}
+
+.win-btn.punch.hidden {
+  display: none;
+}
+
+.pint-rack {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.pint-svg {
+  width: 16px;
+  height: 24px;
+  display: block;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7));
+}
+
+.pint-svg.split-g {
+  animation: splitPop 0.35s ease-out;
+}
+
+.pint-more {
+  font-family: var(--ui-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde047;
+}
+
+@keyframes splitPop {
+  0% { transform: scale(1.35) rotate(-8deg); }
+  100% { transform: scale(1) rotate(0deg); }
 }
 
 .win-btn.btn-primary {

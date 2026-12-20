@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=gpo3" />
   <script type="importmap">
     {
       "imports": {
@@ -151,7 +151,10 @@
       <div class="pad-group pad-right">
         <button class="win-btn pad-action" onclick="window.HSD.triggerAction('jump')">▲ Jump</button>
         <button class="win-btn pad-action" onclick="window.HSD.triggerAction('duck')">▼ Duck</button>
-        <button class="win-btn pad-action punch" onclick="window.HSD.triggerAction('punch')">💥 Punch (F)</button>
+        <button class="win-btn pad-action punch hidden" id="punchBtn" onclick="window.HSD.triggerAction('punch')">
+          <span class="punch-label">💥 Punch</span>
+          <span class="pint-rack" id="pintRack"></span>
+        </button>
       </div>
     </div>
     <div class="legend">
@@ -160,6 +163,6 @@
   </div>
 
   <script src="js/audio.js"></script>
-  <script type="module" src="js/engine3d.js?v=gpo2"></script>
+  <script type="module" src="js/engine3d.js?v=gpo3"></script>
 </body>
 </html>
