@@ -503,7 +503,7 @@ window.HSD.Audio = (function () {
   }
 
   // --- Studio MuseScore-Rendered Soundtrack (primary) with Web Audio fallback ---
-  const TRACK_URL = 'assets/audio/emerald_amen_irish_dnb.mp3?v=musescore-dnb1';
+  const TRACK_URL = 'assets/audio/emerald_amen_irish_dnb.mp3?v=musescore-trad2';
   let bgmAudio = null;
 
   function ensureBgmAudio() {
