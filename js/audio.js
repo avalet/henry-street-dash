@@ -502,21 +502,8 @@ window.HSD.Audio = (function () {
     }
   }
 
-  // --- Studio MuseScore-Rendered Soundtrack (primary) with Web Audio fallback ---
-  const TRACK_URL = 'assets/audio/emerald_amen_irish_dnb.mp3?v=musescore-trad2';
-  let bgmAudio = null;
-
-  function ensureBgmAudio() {
-    if (!bgmAudio && typeof Audio !== 'undefined') {
-      bgmAudio = new Audio(TRACK_URL);
-      bgmAudio.loop = true;
-      bgmAudio.preload = 'auto';
-      bgmAudio.volume = 0.72;
-    }
-    return bgmAudio;
-  }
-
-  function startSynthFallback() {
+  function startMusic() {
+    stopMusic();
     const c = ensureCtx();
     if (!c) return;
     preloadSoundfonts();
@@ -532,31 +519,7 @@ window.HSD.Audio = (function () {
     }, 25);
   }
 
-  function startMusic() {
-    stopMusic();
-    const el = ensureBgmAudio();
-    if (el) {
-      el.muted = muted;
-      el.currentTime = 0;
-      const p = el.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(() => {
-          // If MP3 fails or is blocked, fall back to Web Audio engine
-          if (!musicTimer) startSynthFallback();
-        });
-      }
-      return;
-    }
-    startSynthFallback();
-  }
-
   function stopMusic() {
-    if (bgmAudio) {
-      try {
-        bgmAudio.pause();
-        bgmAudio.currentTime = 0;
-      } catch {}
-    }
     if (musicTimer) {
       clearInterval(musicTimer);
       musicTimer = null;
@@ -567,7 +530,6 @@ window.HSD.Audio = (function () {
     isMuted: () => muted,
     toggleMute() {
       muted = !muted;
-      if (bgmAudio) bgmAudio.muted = muted;
       return muted;
     },
     startMusic,
