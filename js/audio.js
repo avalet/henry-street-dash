@@ -1,43 +1,69 @@
-// Synthesized Irish Trad Pub Session Audio Engine (Web Audio API — zero external dependencies)
+// Synthesized "Emerald Amen — Irish Reel & DnB" Audio Engine (Web Audio API — zero external dependencies)
 window.HSD = window.HSD || {};
 
 window.HSD.Audio = (function () {
   let ctx = null;
   let muted = false;
   let musicTimer = null;
-  let step = 0;
+  let step = 0; // 16th-note step (16 steps per bar, 32 bars = 512 steps)
+  let nextNoteTime = 0;
 
-  // 6/8 Irish Trad Pub Jig in D Mixolydian / D Major (MIDI notes, 125ms per eighth note)
-  // Phrase A + Phrase B (48 eighth-note steps = 8 lively bars!)
-  const WHISTLE = [
-    // Bar 1 (D)
-    74, 78, 81, 83, 81, 78,
-    // Bar 2 (G / A)
-    79, 76, 74, 76, 74, 71,
-    // Bar 3 (D)
-    74, 78, 81, 86, 83, 81,
-    // Bar 4 (A -> D)
-    79, 78, 76, 74, 76, 74,
-    // Bar 5 (C / G Mixolydian stomp!)
-    72, 76, 79, 81, 79, 76,
-    // Bar 6 (D)
-    74, 78, 81, 81, 78, 74,
-    // Bar 7 (G / A)
-    79, 81, 83, 86, 83, 79,
-    // Bar 8 (A -> D turnaround)
-    81, 78, 76, 73, 74, 0
+  // 172 BPM Drum & Bass tempo -> 16th-note duration in seconds
+  const BPM = 172;
+  const STEP_SEC = 60 / BPM / 4; // ~0.0872s per 16th note
+  const TOTAL_BARS = 32;
+
+  // D Dorian Traditional Irish Reel — A-Part (8 bars = 64 eighth-note slots, 0 = rest/hold)
+  const REEL_A = [
+    // Bar 1 (Dm)
+    74, 69, 65, 67, 69, 74, 72, 69,
+    // Bar 2 (C)
+    67, 64, 60, 64, 67, 69, 67, 64,
+    // Bar 3 (Dm)
+    74, 69, 65, 67, 69, 71, 72, 74,
+    // Bar 4 (C -> Am)
+    76, 74, 72, 69, 67, 64, 62, 0,
+    // Bar 5 (Dm)
+    74, 77, 76, 74, 72, 69, 67, 69,
+    // Bar 6 (G)
+    71, 67, 62, 67, 71, 72, 71, 69,
+    // Bar 7 (C)
+    67, 69, 72, 76, 74, 72, 69, 67,
+    // Bar 8 (Dm)
+    65, 67, 69, 72, 74, 0, 0, 0
   ];
 
-  // Banjo / guitar chords per bar (root + 5th + 3rd)
+  // D Dorian Traditional Irish Reel — B-Part (soaring high-register 8 bars = 64 eighth-note slots)
+  const REEL_B = [
+    // Bar 1 (Dm)
+    81, 0, 79, 77, 76, 74, 72, 74,
+    // Bar 2 (C)
+    76, 79, 77, 76, 74, 72, 69, 72,
+    // Bar 3 (Dm)
+    74, 77, 81, 79, 77, 76, 74, 72,
+    // Bar 4 (G)
+    71, 74, 79, 77, 76, 74, 71, 67,
+    // Bar 5 (Dm)
+    81, 0, 79, 77, 76, 77, 79, 81,
+    // Bar 6 (C)
+    79, 76, 72, 76, 79, 81, 79, 76,
+    // Bar 7 (G -> C)
+    77, 76, 74, 72, 69, 67, 65, 67,
+    // Bar 8 (Dm)
+    69, 72, 74, 76, 74, 0, 0, 0
+  ];
+
+  // 8-bar D Dorian chord progression: Dm, C, Dm, C, Dm, G, C, Dm
+  const BASS_ROOTS = [38, 36, 38, 36, 38, 31, 36, 38]; // D2, C2, D2, C2, D2, G1, C2, D2
   const CHORD_BARS = [
-    [50, 57, 62], // D
-    [55, 62, 67], // G
-    [50, 57, 62], // D
-    [57, 64, 69], // A
-    [48, 55, 60], // C
-    [50, 57, 62], // D
-    [55, 62, 67], // G
-    [57, 64, 69]  // A
+    [50, 57, 62, 65], // Dm
+    [48, 55, 60, 64], // C
+    [50, 57, 62, 65], // Dm
+    [48, 55, 60, 64], // C
+    [50, 57, 62, 65], // Dm
+    [43, 50, 55, 59], // G
+    [48, 55, 60, 64], // C
+    [50, 57, 62, 65]  // Dm
   ];
 
   function ensureCtx() {
@@ -102,61 +128,268 @@ window.HSD.Audio = (function () {
     src.start(now);
   }
 
-  // Tin whistle with light Irish ornament grace-note cut
-  function playWhistle(midi, beatInBar) {
+  // --- Emerald Amen DnB + Celtic Instruments (scheduled at exact AudioContext time `t`) ---
+  function playDnBKick(c, t, vel = 0.95) {
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(145, t);
+    osc.frequency.exponentialRampToValueAtTime(42, t + 0.08);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vel * 0.28, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.26);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(t);
+    osc.stop(t + 0.28);
+  }
+
+  function playDnBSnare(c, t, vel = 0.9) {
+    // Punchy body tone
+    const body = c.createOscillator();
+    const bg = c.createGain();
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(200, t);
+    body.frequency.exponentialRampToValueAtTime(118, t + 0.075);
+    bg.gain.setValueAtTime(vel * 0.14, t);
+    bg.gain.exponentialRampToValueAtTime(0.0008, t + 0.10);
+    body.connect(bg);
+    bg.connect(c.destination);
+    body.start(t);
+    body.stop(t + 0.12);
+
+    // Crisp filtered snare wires
+    const len = Math.max(1, Math.floor(c.sampleRate * 0.16));
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const hp = c.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(1200, t);
+    const ng = c.createGain();
+    ng.gain.setValueAtTime(vel * 0.17, t);
+    ng.gain.exponentialRampToValueAtTime(0.0008, t + 0.16);
+    src.connect(hp);
+    hp.connect(ng);
+    ng.connect(c.destination);
+    src.start(t);
+  }
+
+  function playDnBHat(c, t, vel = 0.55) {
+    const len = Math.max(1, Math.floor(c.sampleRate * 0.05));
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const hp = c.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(7400, t);
+    const g = c.createGain();
+    g.gain.setValueAtTime(vel * 0.08, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.05);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(c.destination);
+    src.start(t);
+  }
+
+  function playSubBass(c, t, midi, dur, vel = 0.9) {
     const f = midiToFreq(midi);
-    const isAccent = beatInBar === 0 || beatInBar === 3;
-    const startF = isAccent ? midiToFreq(midi + 2) : f;
-    tone(startF, f, 0.02, 'sine', 0.032); // quick cut/grace note
-    tone(f, f * 1.002, 0.115, 'sine', isAccent ? 0.055 : 0.042, 0.014);
-    tone(f * 2, f * 2, 0.085, 'triangle', 0.014, 0.014); // breathy harmonic
+    const osc = c.createOscillator();
+    const lp = c.createBiquadFilter();
+    const g = c.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(f, t);
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(260, t);
+    lp.frequency.exponentialRampToValueAtTime(110, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vel * 0.16, t + 0.015);
+    g.gain.setValueAtTime(vel * 0.14, t + Math.max(0.02, dur - 0.04));
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(c.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
   }
 
-  // Plucky banjo / acoustic guitar offbeat chop
-  function playBanjoChop(chord, isBass) {
-    if (isBass) {
-      tone(midiToFreq(chord[0]), midiToFreq(chord[0]) * 0.99, 0.11, 'triangle', 0.048);
+  function playLead(c, t, midi, isFiddle, vel = 0.85) {
+    const f = midiToFreq(midi);
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    if (isFiddle) {
+      // Bowed Irish fiddle timbre (filtered sawtooth)
+      osc.type = 'sawtooth';
+      const bp = c.createBiquadFilter();
+      bp.type = 'lowpass';
+      bp.frequency.setValueAtTime(2800, t);
+      osc.frequency.setValueAtTime(f * 1.005, t);
+      osc.frequency.exponentialRampToValueAtTime(f, t + 0.025);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vel * 0.055, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + STEP_SEC * 1.9);
+      osc.connect(bp);
+      bp.connect(g);
     } else {
-      chord.forEach((n, idx) => {
-        tone(midiToFreq(n + 12), midiToFreq(n + 12) * 0.995, 0.065, 'sawtooth', 0.014, idx * 0.008);
-      });
+      // Breathy Irish tin whistle with grace-note cut
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(midiToFreq(midi + 2), t);
+      osc.frequency.exponentialRampToValueAtTime(f, t + 0.018);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vel * 0.062, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + STEP_SEC * 1.9);
+      osc.connect(g);
     }
+    g.connect(c.destination);
+    osc.start(t);
+    osc.stop(t + STEP_SEC * 2.05);
   }
 
-  // Bodhrán Irish frame drum
-  function playBodhran(accent) {
-    if (accent === 'boom') {
-      tone(128, 62, 0.14, 'sine', 0.11);
-      noiseBurst(0.055, 0.028, 0, 350);
-    } else if (accent === 'tap') {
-      tone(220, 140, 0.065, 'triangle', 0.045);
-      noiseBurst(0.035, 0.024, 0, 1400);
+  function playCelticChop(c, t, chord, isHarp) {
+    chord.forEach((n, idx) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = isHarp ? 'triangle' : 'sawtooth';
+      osc.frequency.setValueAtTime(midiToFreq(n + (isHarp ? 12 : 0)), t + idx * 0.006);
+      const dur = isHarp ? 0.16 : 0.08;
+      g.gain.setValueAtTime(isHarp ? 0.018 : 0.012, t + idx * 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + idx * 0.006 + dur);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(t + idx * 0.006);
+      osc.stop(t + idx * 0.006 + dur + 0.01);
+    });
+  }
+
+  function playPipeDrone(c, t, dur) {
+    // Uilleann-style D3 + A3 soft drone
+    [50, 57].forEach((m, i) => {
+      const osc = c.createOscillator();
+      const lp = c.createBiquadFilter();
+      const g = c.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(midiToFreq(m), t);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(620, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(i === 0 ? 0.024 : 0.018, t + 0.08);
+      g.gain.setValueAtTime(i === 0 ? 0.022 : 0.016, t + Math.max(0.1, dur - 0.12));
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(c.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    });
+  }
+
+  function scheduleStep(c, s, t) {
+    const bar = Math.floor(s / 16) % TOTAL_BARS; // 0..31
+    const pos = s % 16;                          // 0..15 (16th-note in bar)
+    const chordIdx = bar % 8;
+    const isIntro = bar < 8;
+    const isFirstDrop = bar >= 8 && bar < 16;
+    const isBPart = bar >= 16 && bar < 24;
+    const isFinalDrop = bar >= 24;
+
+    // 1. Uilleann Pipe Drone (every 2 bars during Intro, B-part, and Final Drop)
+    if (pos === 0 && bar % 2 === 0 && (isIntro || isBPart || isFinalDrop)) {
+      playPipeDrone(c, t, STEP_SEC * 32);
+    }
+
+    // 2. Traditional Irish Reel Melody (on 8th notes: pos % 2 === 0)
+    if (pos % 2 === 0) {
+      const eighthIdx = (bar % 8) * 8 + (pos / 2);
+      if (isIntro) {
+        const n = REEL_A[eighthIdx];
+        if (n > 0) playLead(c, t, n, false, 0.78);
+      } else if (isFirstDrop) {
+        const n = REEL_A[eighthIdx];
+        if (n > 0) playLead(c, t, n, true, 0.92);
+      } else if (isBPart) {
+        const n = REEL_B[eighthIdx];
+        if (n > 0) playLead(c, t, n, false, 0.92);
+      } else {
+        // Final Drop: both Fiddle (A-part) and Whistle (B-part) soaring together!
+        const nA = REEL_A[eighthIdx];
+        const nB = REEL_B[eighthIdx];
+        if (nA > 0) playLead(c, t, nA, true, 0.92);
+        if (nB > 0) playLead(c, t, nB, false, 0.85);
+      }
+    }
+
+    // 3. Celtic Harp (quarter notes) & Accordion/Guitar offbeat chops
+    if (pos % 4 === 0) {
+      playCelticChop(c, t, [CHORD_BARS[chordIdx][(pos / 4) % 4]], true);
+    }
+    if (!isIntro && (pos === 4 || pos === 12)) {
+      playCelticChop(c, t, CHORD_BARS[chordIdx], false);
+    }
+
+    // 4. Rolling DnB Moog Sub Bass (bars 9-32, locked to two-step kick on 0 and 10)
+    if (!isIntro) {
+      const root = BASS_ROOTS[chordIdx];
+      if (pos === 0) playSubBass(c, t, root, STEP_SEC * 7, isFinalDrop ? 0.98 : 0.90);
+      if (pos === 10) playSubBass(c, t, root, STEP_SEC * 5, isFinalDrop ? 0.92 : 0.84);
+    }
+
+    // 5. 172 BPM Drum & Bass Breakbeat
+    if (isIntro) {
+      // Bars 5-6: subtle 8th-note hi-hats
+      if (bar >= 4 && bar < 6 && pos % 2 === 0) {
+        playDnBHat(c, t, pos % 4 === 0 ? 0.48 : 0.32);
+      }
+      // Bars 7-8: classic DnB rising snare build-up
+      if (bar === 6 && pos % 4 === 0) {
+        playDnBSnare(c, t, 0.55 + (pos / 4) * 0.08);
+      } else if (bar === 7 && pos % 2 === 0) {
+        playDnBSnare(c, t, 0.68 + (pos / 2) * 0.04);
+      }
+    } else {
+      // Main Two-Step / Amen-inspired DnB Breakbeat (bars 9-32)
+      // Kick on 16th-steps 0 (beat 1) and 10 (beat 3.5 — classic DnB syncopation)
+      if (pos === 0) playDnBKick(c, t, 0.98);
+      if (pos === 10) playDnBKick(c, t, 0.90);
+
+      // Main Snare on 16th-steps 4 (beat 2) and 12 (beat 4)
+      if (pos === 4) playDnBSnare(c, t, 0.94);
+      if (pos === 12) playDnBSnare(c, t, 0.96);
+
+      // Amen ghost snares (steps 7, 9, 15)
+      if (pos === 7) playDnBSnare(c, t, 0.36);
+      if (pos === 9) playDnBSnare(c, t, 0.32);
+      if (pos === 15) playDnBSnare(c, t, 0.42);
+
+      // Driving 8th-note hi-hats
+      if (pos % 2 === 0) {
+        playDnBHat(c, t, pos % 4 === 0 ? 0.68 : 0.46);
+      }
+
+      // Transition Amen snare/kick fills on bars 16, 24, 31, 32
+      if ((bar === 15 || bar === 23 || bar === 30 || bar === 31) && (pos === 13 || pos === 14)) {
+        playDnBSnare(c, t, pos === 13 ? 0.74 : 0.84);
+      }
     }
   }
 
   function startMusic() {
     stopMusic();
+    const c = ensureCtx();
+    if (!c) return;
     step = 0;
+    nextNoteTime = c.currentTime + 0.05;
     musicTimer = setInterval(() => {
-      if (muted) return;
-      const beatInBar = step % 6;
-      const bar = Math.floor(step / 6) % CHORD_BARS.length;
-      const chord = CHORD_BARS[bar];
-
-      const melNote = WHISTLE[step % WHISTLE.length];
-      if (melNote > 0) playWhistle(melNote, beatInBar);
-
-      // Bodhrán 6/8 jig pattern: BOOM - - BOOM - tap
-      if (beatInBar === 0 || beatInBar === 3) {
-        playBodhran('boom');
-        playBanjoChop(chord, true);
-      } else if (beatInBar === 1 || beatInBar === 2 || beatInBar === 4 || beatInBar === 5) {
-        playBanjoChop(chord, false);
-        if (beatInBar === 2 || beatInBar === 5) playBodhran('tap');
+      if (muted || !ctx) return;
+      while (nextNoteTime < ctx.currentTime + 0.12) {
+        scheduleStep(ctx, step, nextNoteTime);
+        nextNoteTime += STEP_SEC;
+        step = (step + 1) % (TOTAL_BARS * 16);
       }
-
-      step++;
-    }, 125);
+    }, 25);
   }
 
   function stopMusic() {
