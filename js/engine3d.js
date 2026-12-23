@@ -24,8 +24,13 @@ const fxCtx = fxCanvas.getContext('2d');
 const scoreEl = document.getElementById('scoreVal');
 const bestEl = document.getElementById('bestVal');
 const comboEl = document.getElementById('comboVal');
+const comboWell = document.getElementById('comboWell');
 const heartsEl = document.getElementById('heartsVal');
-const waveEl = document.getElementById('waveVal');
+const challengeHud = document.getElementById('challengeHud');
+const challengeVs = document.getElementById('challengeVs');
+const challengeDelta = document.getElementById('challengeDelta');
+const challengeFill = document.getElementById('challengeFill');
+const menuChallengePill = document.getElementById('menuChallengePill');
 const rushWrap = document.getElementById('rushWrap');
 const rushFill = document.getElementById('rushFill');
 const encBanner = document.getElementById('encounterBanner');
@@ -34,13 +39,63 @@ const encAction = document.getElementById('encAction');
 const encDesc = document.getElementById('encDesc');
 const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlayTitle');
-const overlaySub = document.getElementById('overlaySub');
 const goStats = document.getElementById('goStats');
 const startBtn = document.getElementById('startBtn');
+const shareBtn = document.getElementById('shareBtn');
+const shareStatus = document.getElementById('shareStatus');
 const muteBtn = document.getElementById('muteBtn');
 const pauseBtn = document.getElementById('pauseBtn');
 const punchBtn = document.getElementById('punchBtn');
 const pintRack = document.getElementById('pintRack');
+const hapticLabel = document.getElementById('hapticLabel');
+
+// Challenge link support (?beat=420 or ?challenge=420)
+const rawBeat = params.get('beat') ?? params.get('challenge');
+const parsedBeat = rawBeat !== null ? Math.floor(Number(rawBeat)) : NaN;
+const challengeTarget = Number.isFinite(parsedBeat) && parsedBeat > 0 ? Math.min(999999, parsedBeat) : null;
+let challengeBeaten = false;
+let lastRunScore = 0;
+
+if (challengeTarget !== null) {
+  if (challengeHud) challengeHud.classList.remove('hidden');
+  if (overlay) overlay.classList.add('has-challenge');
+  if (encBanner) encBanner.classList.add('has-challenge');
+  if (menuChallengePill) {
+    menuChallengePill.textContent = `Try to beat ${challengeTarget} m`;
+    menuChallengePill.classList.remove('hidden');
+  }
+}
+
+// Keyboard-like haptic vibration + crisp button press feedback
+const isTouchLike = window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window);
+const supportsVibrate = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+
+function triggerHaptic(kind = 'tap') {
+  try {
+    if (supportsVibrate) {
+      if (kind === 'punch') navigator.vibrate(22);
+      else if (kind === 'hit') navigator.vibrate([24, 30, 36]);
+      else if (kind === 'celebrate') navigator.vibrate([16, 28, 22, 28, 30]);
+      else navigator.vibrate(12);
+      return;
+    }
+    if (isTouchLike && hapticLabel) {
+      hapticLabel.click();
+    }
+  } catch {
+    // Ignore unsupported haptic APIs
+  }
+}
+
+function pressFeedback(btn, kind = 'tap', playSound = true) {
+  if (playSound) Audio.sfxButton();
+  triggerHaptic(kind);
+  if (btn) {
+    btn.classList.add('is-pressed');
+    clearTimeout(btn._pressTimer);
+    btn._pressTimer = setTimeout(() => btn.classList.remove('is-pressed'), 95);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Renderer, camera, post-processing
@@ -49,8 +104,8 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x2a2f38, 0.0068);
 scene.background = new THREE.Color(0x2a2f38);
 
-const camera = new THREE.PerspectiveCamera(53, 16 / 9, 0.1, 400);
-camera.position.set(0, 2.35, 5.0);
+const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.1, 400);
+camera.position.set(0, 2.65, 5.4);
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW ? 1 : 1.5));
@@ -116,11 +171,28 @@ const roadUniforms = {
   uScrollZ: { value: 0 }
 };
 
+// Aspect-adaptive chase camera so all 5 lanes & outer left/right player positions always stay framed
+function getChaseCameraParams(rushActive = false, speed = 3.4) {
+  const aspect = Math.max(0.35, camera.aspect || 1);
+  const narrow = Math.max(0, Math.min(1, (1.15 - aspect) / 0.70));
+  const rushBoost = rushActive ? 7 : 0;
+  const speedBoost = Math.max(0, speed - 4.2) * 0.35;
+  return {
+    fov: Math.min(84, 56 + rushBoost + speedBoost + narrow * 22),
+    camZ: 5.4 + narrow * 2.5,
+    camY: 2.65 + narrow * 0.85,
+    camXFactor: 0.58 + narrow * 0.34,
+    lookXFactor: 0.32 + narrow * 0.42,
+    narrow
+  };
+}
+
 function resize() {
   const rect = container.getBoundingClientRect();
-  const w = Math.max(320, Math.floor(rect.width));
+  const w = Math.max(300, Math.floor(rect.width));
   const h = Math.max(180, Math.floor(rect.height));
   camera.aspect = w / h;
+  camera.fov = getChaseCameraParams(false, 3.4).fov;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
   composer.setSize(w, h);
@@ -129,6 +201,8 @@ function resize() {
   fxCanvas.height = h;
 }
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 60));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
 resize();
 
 // ---------------------------------------------------------------------------
@@ -1185,16 +1259,121 @@ function bumpCombo() {
   comboTimer = 4.2;
 }
 function updateHUD() {
-  scoreEl.textContent = `${Math.floor(distance)} m`;
+  const curDist = Math.floor(distance);
+  scoreEl.textContent = `${curDist} m`;
   bestEl.textContent = `${bestScore} m`;
   comboEl.textContent = `x${combo}`;
-  if (waveEl) waveEl.textContent = `${waveCount}`;
+  if (comboWell) comboWell.classList.toggle('active', combo > 1);
   heartsEl.textContent = '❤️'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, 3 - player.hp));
+
+  if (challengeTarget !== null && challengeHud) {
+    const pct = Math.min(100, (distance / challengeTarget) * 100);
+    if (challengeFill) challengeFill.style.width = `${pct.toFixed(1)}%`;
+    if (curDist > challengeTarget) {
+      challengeHud.classList.add('beaten');
+      if (challengeVs) challengeVs.textContent = `🏆 Beat ${challengeTarget} m`;
+      if (challengeDelta) challengeDelta.textContent = `+${curDist - challengeTarget} m`;
+      if (!challengeBeaten && state === 'playing') {
+        challengeBeaten = true;
+        Audio.sfxChallengeBeat();
+        triggerHaptic('celebrate');
+        addPopup(`🏆 BEAT ${challengeTarget}m!`, new THREE.Vector3(player.x, 2.5, -0.5), '#4ade80', true);
+      }
+    } else if (curDist === challengeTarget && state === 'playing') {
+      challengeHud.classList.remove('beaten');
+      if (challengeVs) challengeVs.textContent = `vs ${challengeTarget} m`;
+      if (challengeDelta) challengeDelta.textContent = 'Tied!';
+    } else {
+      challengeHud.classList.remove('beaten');
+      if (challengeVs) challengeVs.textContent = `vs ${challengeTarget} m`;
+      if (challengeDelta) challengeDelta.textContent = `${challengeTarget - curDist} m left`;
+    }
+  }
+
   if (rushTimer > 0) {
     rushWrap.classList.add('active');
     rushFill.style.width = `${Math.max(0, (rushTimer / 4.5) * 100)}%`;
   } else {
     rushWrap.classList.remove('active');
+  }
+}
+
+let shareStatusTimer = null;
+let lastShareMsg = '';
+
+function clearShareStatus() {
+  clearTimeout(shareStatusTimer);
+  if (!shareStatus) return;
+  shareStatus.textContent = '';
+  shareStatus.classList.remove('visible', 'error');
+}
+
+function reportShare(msg, ok = true) {
+  if (!shareStatus) return;
+  clearTimeout(shareStatusTimer);
+  let out = msg;
+  if (out === lastShareMsg) out += '\u00A0';
+  lastShareMsg = out;
+  shareStatus.textContent = '';
+  shareStatus.classList.toggle('error', !ok);
+  shareStatus.classList.add('visible');
+  requestAnimationFrame(() => {
+    shareStatus.textContent = out;
+  });
+  shareStatusTimer = setTimeout(() => {
+    shareStatus.classList.remove('visible', 'error');
+    shareStatus.textContent = '';
+  }, 2600);
+}
+
+function legacyCopy(text) {
+  const previousFocus = document.activeElement;
+  const field = Object.assign(document.createElement('textarea'), { value: text });
+  field.setAttribute('readonly', '');
+  field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+  document.body.append(field);
+  field.select();
+  try {
+    return document.execCommand('copy');
+  } finally {
+    field.remove();
+    previousFocus?.focus?.({ preventScroll: true });
+  }
+}
+
+async function shareScore() {
+  const score = Math.max(0, Math.floor(lastRunScore));
+  const shareUrlObj = new URL(window.location.href);
+  shareUrlObj.search = '';
+  shareUrlObj.hash = '';
+  shareUrlObj.searchParams.set('beat', String(score));
+  const shareUrl = shareUrlObj.toString();
+  const shareText = `I got ${score}m on Henry Street Dash! Try to beat me:`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: 'Henry Street Dash',
+        text: shareText,
+        url: shareUrl
+      });
+      reportShare('Shared!', true);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  const clipText = `${shareText} ${shareUrl}`;
+  try {
+    await navigator.clipboard.writeText(clipText);
+    reportShare('Challenge link copied!', true);
+  } catch {
+    if (legacyCopy(clipText)) {
+      reportShare('Challenge link copied!', true);
+    } else {
+      reportShare('Could not copy link', false);
+    }
   }
 }
 
@@ -1220,7 +1399,9 @@ function prepopulateInitialCrowd() {
 function resetGame() {
   if (!ready) return;
   clearEntities();
+  clearShareStatus();
   distance = 0;
+  challengeBeaten = false;
   worldSpeed = 3.4;
   waveCount = 1;
   spawnTimer = 1.2;
@@ -1254,7 +1435,7 @@ function resetGame() {
 
   prepopulateInitialCrowd();
 
-  goStats.style.display = 'none';
+  overlay.classList.remove('is-menu', 'is-paused', 'is-gameover');
   overlay.classList.add('hidden');
   updateHUD();
 
@@ -1281,17 +1462,30 @@ function resetGame() {
 function triggerGameOver() {
   state = 'gameover';
   Audio.stopMusic();
-  overlayTitle.textContent = 'FLAT OUT ON HENRY ST!';
-  overlaySub.textContent = 'The Dublin street crowd got the better of you. Shake it off and grab more Guinness pints!';
-  goStats.innerHTML = `
-    <div class="go-pill"><strong>${Math.floor(distance)} m</strong><span>Distance</span></div>
-    <div class="go-pill"><strong>${bestScore} m</strong><span>Best Run</span></div>
-    <div class="go-pill"><strong>${punchesLanded}</strong><span>Shoves</span></div>
-    <div class="go-pill"><strong>${rollsGrabbed}</strong><span>Pints</span></div>`;
-  goStats.style.display = 'flex';
+  lastRunScore = Math.floor(distance);
+  clearShareStatus();
+
+  if (challengeTarget !== null) {
+    const diff = lastRunScore - challengeTarget;
+    const won = diff > 0;
+    const verdict = won
+      ? `🏆 Beat ${challengeTarget} m by +${diff} m!`
+      : diff === 0
+        ? `🤝 Tied at ${challengeTarget} m!`
+        : `${challengeTarget - lastRunScore} m away from ${challengeTarget} m`;
+    goStats.innerHTML = `
+      <div class="go-pill"><strong>${lastRunScore} m</strong><span>You</span></div>
+      <div class="go-pill"><strong>${challengeTarget} m</strong><span>Target</span></div>
+      <div class="go-pill go-verdict${won ? ' won' : ''}">${verdict}</div>`;
+  } else {
+    goStats.innerHTML = `
+      <div class="go-pill"><strong>${lastRunScore} m</strong><span>Distance</span></div>
+      <div class="go-pill"><strong>${bestScore} m</strong><span>Best</span></div>`;
+  }
+
   startBtn.textContent = 'Play Again';
-  overlay.classList.remove('is-menu');
-  overlay.classList.remove('hidden');
+  overlay.classList.remove('is-menu', 'is-paused', 'hidden');
+  overlay.classList.add('is-gameover');
 }
 
 function triggerAction(action) {
@@ -1574,6 +1768,7 @@ function damagePlayer() {
   flashRed = 0.7;
   addPopup(HIT_QUIPS[Math.floor(Math.random() * HIT_QUIPS.length)], new THREE.Vector3(player.x, 2.0, 0), '#ff6b6b', true);
   Audio.sfxHit();
+  triggerHaptic('hit');
   updateHUD();
   if (player.hp <= 0) triggerGameOver();
 }
@@ -1638,6 +1833,7 @@ function update(dt) {
     for (const ob of obstacles) for (const m of ob.mixers) m.update(dt * 0.5);
     updateCrowd(dt, 0);
     updateLightPools();
+    const rig = getChaseCameraParams(false, worldSpeed);
 
     // Phase 1 (0 -> 2.1s): Cinematic pan from An Post GPO portico following the Luas gliding in from RIGHT (+34) to x = 0!
     if (introTime < 2.1) {
@@ -1645,6 +1841,8 @@ function update(dt) {
       const easeOut = 1 - Math.pow(1 - t, 3);
       luasMesh.position.x = 34 * (1 - easeOut);
       const panEase = t * t * (3 - 2 * t);
+      camera.fov += (rig.fov - camera.fov) * Math.min(1, dt * 4);
+      camera.updateProjectionMatrix();
       camera.position.set(
         -5.4 + (1.4 - -5.4) * panEase,
         3.2 + (2.75 - 3.2) * panEase,
@@ -1683,10 +1881,12 @@ function update(dt) {
       luasMesh.position.x = -38 * easeIn;
 
       const camEase = t * t * (3 - 2 * t);
+      camera.fov += (rig.fov - camera.fov) * Math.min(1, dt * 6);
+      camera.updateProjectionMatrix();
       camera.position.set(
         1.4 * (1 - camEase),
-        2.75 + (2.65 - 2.75) * camEase,
-        11.8 + (5.2 - 11.8) * camEase
+        2.75 + (rig.camY - 2.75) * camEase,
+        11.8 + (rig.camZ - 11.8) * camEase
       );
       camera.lookAt(0, 1.7 + (1.3 - 1.7) * camEase, 1.2 + (-16 - 1.2) * camEase);
 
@@ -1717,8 +1917,15 @@ function update(dt) {
       playerRig.play('Idle', 0.2, 0.9, false);
       playerRig.mixer.update(dt);
     }
-    camera.position.set(Math.sin(time * 0.32) * 1.6, 2.55 + Math.sin(time * 0.45) * 0.10, 6.2);
-    camera.lookAt(Math.sin(time * 0.22) * 2.5, 1.8, -16);
+    const rig = getChaseCameraParams(false, 3.4);
+    camera.fov += (rig.fov - camera.fov) * Math.min(1, dt * 5);
+    camera.updateProjectionMatrix();
+    camera.position.set(
+      Math.sin(time * 0.32) * (1.6 - rig.narrow * 0.7),
+      rig.camY + Math.sin(time * 0.45) * 0.08,
+      rig.camZ + 0.8
+    );
+    camera.lookAt(Math.sin(time * 0.22) * (2.2 - rig.narrow * 1.1), 1.6, -16);
     updateLightPools();
     return;
   }
@@ -1815,15 +2022,15 @@ function update(dt) {
   gradePass.uniforms.rush.value += ((rushTimer > 0 ? 1 : 0) - gradePass.uniforms.rush.value) * Math.min(1, dt * 5);
   gradePass.uniforms.damage.value = flashRed;
 
-  // Slightly wider camera angle so all 5 lanes read like Tetris ahead!
-  const targetFov = rushTimer > 0 ? 64 : 56 + Math.max(0, worldSpeed - 4.2) * 0.35;
-  camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 5);
+  // Aspect-adaptive chase camera so player & all 5 lanes stay clearly visible on both mobile portrait and desktop!
+  const rig = getChaseCameraParams(rushTimer > 0, worldSpeed);
+  camera.fov += (rig.fov - camera.fov) * Math.min(1, dt * 5);
   camera.updateProjectionMatrix();
   const cbob = player.y > 0.1 ? 0 : Math.abs(Math.sin(player.walkPhase)) * 0.035;
   const sx = shakeTime > 0 ? (Math.random() - 0.5) * shakeTime * 0.85 : 0;
   const sy = shakeTime > 0 ? (Math.random() - 0.5) * shakeTime * 0.85 : 0;
-  camera.position.set(player.x * 0.55 + sx, 2.65 + player.y * 0.4 + cbob + sy, 5.2);
-  camera.lookAt(player.x * 0.3, 1.3 + player.y * 0.2, -16);
+  camera.position.set(player.x * rig.camXFactor + sx, rig.camY + player.y * 0.4 + cbob + sy, rig.camZ);
+  camera.lookAt(player.x * rig.lookXFactor, 1.3 + player.y * 0.2, -16);
 
   skyLight.position.set(player.x + 6, 18, 2);
   skyLight.target.position.set(player.x, 0, -8);
@@ -2029,36 +2236,80 @@ container.addEventListener('touchstart', (e) => {
 container.addEventListener('touchend', (e) => {
   const dx = e.changedTouches[0].clientX - touchStartX;
   const dy = e.changedTouches[0].clientY - touchStartY;
-  if (Math.hypot(dx, dy) < 24) triggerAction('punch');
-  else if (Math.abs(dx) > Math.abs(dy)) triggerAction(dx > 0 ? 'right' : 'left');
-  else triggerAction(dy < 0 ? 'jump' : 'duck');
+  if (Math.hypot(dx, dy) < 24) {
+    triggerHaptic('punch');
+    triggerAction('punch');
+  } else if (Math.abs(dx) > Math.abs(dy)) {
+    triggerHaptic('tap');
+    triggerAction(dx > 0 ? 'right' : 'left');
+  } else {
+    triggerHaptic('tap');
+    triggerAction(dy < 0 ? 'jump' : 'duck');
+  }
 }, { passive: true });
+
+// On-screen control buttons: instant response + button sound + keyboard-like haptic vibration
+document.querySelectorAll('.control-dock [data-action]').forEach((btn) => {
+  const action = btn.dataset.action;
+  const hapticKind = action === 'punch' ? 'punch' : 'tap';
+  let lastPointerDown = 0;
+
+  btn.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+    e.preventDefault();
+    lastPointerDown = performance.now();
+    pressFeedback(btn, hapticKind, true);
+    triggerAction(action);
+  });
+
+  btn.addEventListener('click', (e) => {
+    // Allow keyboard activation (Space/Enter on focused button) without double-firing pointer taps
+    if (e.detail === 0 || performance.now() - lastPointerDown > 400) {
+      pressFeedback(btn, hapticKind, true);
+      triggerAction(action);
+    }
+  });
+});
 
 function togglePause() {
   if (state === 'playing') {
     state = 'paused';
     Audio.stopMusic();
     overlayTitle.textContent = 'PAUSED';
-    overlaySub.textContent = 'Catch your breath outside Arnotts. Press P or Resume when ready.';
-    goStats.style.display = 'none';
-    startBtn.textContent = 'Resume Run';
-    overlay.classList.remove('is-menu');
-    overlay.classList.remove('hidden');
+    startBtn.textContent = 'Resume';
+    overlay.classList.remove('is-menu', 'is-gameover', 'hidden');
+    overlay.classList.add('is-paused');
   } else if (state === 'paused') {
     state = 'playing';
+    overlay.classList.remove('is-paused');
     overlay.classList.add('hidden');
     Audio.startMusic();
   }
 }
 
 startBtn.addEventListener('click', () => {
+  pressFeedback(startBtn, 'tap', true);
   if (state === 'paused') togglePause();
   else resetGame();
 });
+if (shareBtn) {
+  shareBtn.addEventListener('click', () => {
+    pressFeedback(shareBtn, 'tap', true);
+    shareScore();
+  });
+}
 muteBtn.addEventListener('click', () => {
-  muteBtn.textContent = Audio.toggleMute() ? '🔇' : '🔊';
+  const wasMuted = Audio.isMuted();
+  if (!wasMuted) Audio.sfxButton();
+  const nowMuted = Audio.toggleMute();
+  muteBtn.textContent = nowMuted ? '🔇' : '🔊';
+  if (!nowMuted) Audio.sfxButton();
+  pressFeedback(muteBtn, 'tap', false);
 });
-pauseBtn.addEventListener('click', togglePause);
+pauseBtn.addEventListener('click', () => {
+  pressFeedback(pauseBtn, 'tap', true);
+  togglePause();
+});
 
 // ---------------------------------------------------------------------------
 // Boot — Fast initial load (core humans + props), then stream remaining MPFB2 cast
@@ -2244,6 +2495,7 @@ async function boot() {
   ready = true;
   startBtn.disabled = false;
   startBtn.textContent = 'Play';
+  updateHUD();
   preloadRemainingHumans();
   if (params.has('autostart')) resetGame();
 }

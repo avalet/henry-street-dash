@@ -585,6 +585,16 @@ window.HSD.Audio = (function () {
     sfxStart: () => {
       tone(293.66, 440, 0.09, 'triangle', 0.12);
       tone(440, 587.33, 0.16, 'triangle', 0.14, 0.08);
+    },
+    sfxButton: () => {
+      noiseBurst(0.015, 0.085, 0, 1900);
+      tone(520, 190, 0.028, 'triangle', 0.085);
+    },
+    sfxChallengeBeat: () => {
+      tone(587.33, 587.33, 0.1, 'triangle', 0.14);
+      tone(739.99, 739.99, 0.1, 'triangle', 0.14, 0.07);
+      tone(880.0, 880.0, 0.12, 'triangle', 0.15, 0.14);
+      tone(1174.66, 1174.66, 0.24, 'triangle', 0.16, 0.22);
     }
   };
 })();
