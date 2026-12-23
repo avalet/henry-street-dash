@@ -101,18 +101,18 @@ function pressFeedback(btn, kind = 'tap', playSound = true) {
 // Renderer, camera, post-processing
 // ---------------------------------------------------------------------------
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x2a2f38, 0.0068);
+scene.fog = new THREE.FogExp2(0x2a2f38, 0.0095);
 scene.background = new THREE.Color(0x2a2f38);
 
-const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.1, 400);
+const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.1, 240);
 camera.position.set(0, 2.65, 5.4);
 
-const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW ? 1 : 1.5));
+const renderer = new THREE.WebGLRenderer({ antialias: !LOW, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW ? 1 : 1.15));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 1.08;
 container.appendChild(renderer.domElement);
 
 const composerTarget = new THREE.WebGLRenderTarget(1280, 720, {
@@ -195,8 +195,6 @@ function resize() {
   camera.fov = getChaseCameraParams(false, 3.4).fov;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
-  composer.setSize(w, h);
-  bloomPass.setSize(w, h);
   fxCanvas.width = w;
   fxCanvas.height = h;
 }
@@ -214,7 +212,7 @@ scene.add(hemi);
 const skyLight = new THREE.DirectionalLight(0xd2e4ff, 1.12);
 skyLight.position.set(6, 18, 6);
 skyLight.castShadow = true;
-skyLight.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);
+skyLight.shadow.mapSize.set(LOW ? 512 : 1024, LOW ? 512 : 1024);
 skyLight.shadow.camera.near = 1;
 skyLight.shadow.camera.far = 55;
 skyLight.shadow.camera.left = -10;
@@ -233,15 +231,10 @@ scene.add(rimLight.target);
 
 const lampLights = [];
 const spillLights = [];
-for (let i = 0; i < (LOW ? 3 : 6); i++) {
+for (let i = 0; i < (LOW ? 1 : 2); i++) {
   const l = new THREE.PointLight(0xffaa56, 14, 18, 2);
   scene.add(l);
   lampLights.push(l);
-}
-for (let i = 0; i < (LOW ? 0 : 6); i++) {
-  const l = new THREE.PointLight(0xffd296, 6.5, 13, 2);
-  scene.add(l);
-  spillLights.push(l);
 }
 
 // ---------------------------------------------------------------------------
@@ -316,7 +309,7 @@ const MAX_LANE = 2;
 const ALL_LANES = [-2, -1, 0, 1, 2];
 const STREET_HALF = 7.0;
 const SEG_LEN = 22;
-const SEG_COUNT = 14;
+const SEG_COUNT = 8;
 const SPAWN_Z = -54;
 
 const FACADES = {
@@ -1009,7 +1002,7 @@ function cloneHuman(key, defaultClip = 'Walk', scale = 1.0, timeScale = 1.0) {
       currentAction.time = Math.random() * currentAction.getClip().duration;
     }
   }
-  return { root: g, mixer, actions, play, isSkinned: true };
+  return { root: g, mixer, actions, play, isSkinned: Object.keys(actions).length > 0 };
 }
 
 function makeFlyingSeagull() {
@@ -1108,6 +1101,7 @@ const OBSTACLE_TYPES = {
   pedestrian_elder: { id: 'pedestrian_elder', quote: '"MIND YERSELF!"', kind: 'punchable', badgeColor: '#d6a56b', mover: false },
   pedestrian_diverse: { id: 'pedestrian_diverse', quote: '"OH EXCUSE ME!"', kind: 'punchable', badgeColor: '#f59e0b', mover: false },
   dublin_shopper: { id: 'dublin_shopper', quote: '"ONLY WENT IN FOR SOCKS!"', kind: 'punchable', badgeColor: '#0284c7', mover: false },
+  cafe_girl: { id: 'cafe_girl', quote: '"MIND ME FLAT WHITE!"', kind: 'punchable', badgeColor: '#d97706', mover: true },
   tracksuit_lad: { id: 'tracksuit_lad', quote: '"YUP BRO!"', kind: 'punchable', badgeColor: '#94a3b8', mover: true },
   gaa_pub_fan: { id: 'gaa_pub_fan', quote: '"UP THE DUBS!"', kind: 'punchable', badgeColor: '#22c55e', mover: true },
   nightout_crew: { id: 'nightout_crew', quote: '"OUTTA ME WAY HUN!"', kind: 'punchable', badgeColor: '#ec4899', mover: true },
@@ -1126,6 +1120,7 @@ const HIT_QUIPS = ['ME ROLL!!', 'WATCH IT PAL!', 'AWRIGHT?!', 'OI, CAREFUL!'];
 // Progressive introduction schedule (so players have time to learn each character!)
 const INTRO_SCHEDULE = [
   { at: 0, id: 'shoppers', types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse'], name: 'Henry St Shoppers', action: 'WEAVE / PUNCH (F)', desc: 'Loaded with Penneys bags — weave into open gaps or shove past (F).' },
+  { at: 12, id: 'cafe_girl', types: ['cafe_girl'], name: 'Henry St Café Girl', action: 'MAY SIDESTEP • PUNCH (F)', desc: 'Dashing out for a flat white — weave past or shove (F)!' },
   { at: 22, id: 'tracksuit_lad', types: ['tracksuit_lad'], name: 'Irish Yup Bros Crew', action: 'MAY SIDESTEP • PUNCH (F)', desc: 'Grey Nike Tech Fleece tracksuits & fluffy fades — whole crew walking together!' },
   { at: 50, id: 'seagull_eating', types: ['seagull_eating'], name: 'Chip-Eating Seagull', action: 'JUMP (↑ / SPACE)', desc: 'Pecking chips on the pavement — leap right over.' },
   { at: 78, id: 'busker_musician', types: ['busker_musician'], name: 'Henry St Busker', action: 'WEAVE / JUMP', desc: 'Strumming guitar with amp & coin case.' },
@@ -1536,6 +1531,7 @@ const HUMAN_OBSTACLE_CLIPS = {
   pedestrian_elder: 'Walk',
   pedestrian_diverse: 'Walk',
   dublin_shopper: 'Walk',
+  cafe_girl: 'Walk',
   tracksuit_lad: 'Walk',
   yup_bro_mate: 'Walk',
   gaa_pub_fan: 'Walk',
@@ -2330,6 +2326,7 @@ const PROP_CAST_KEYS = [
 const INITIAL_HUMAN_KEYS = [
   'player_dublin',
   'dublin_shopper',
+  'cafe_girl',
   'pedestrian_elder',
   'pedestrian_diverse',
   'tracksuit_lad',
@@ -2340,12 +2337,7 @@ const LAZY_HUMAN_KEYS = [
   'busker_musician',
   'gaa_pub_fan',
   'delivery_ebike',
-  'nightout_crew',
-  'crowd_old_woman',
-  'crowd_asian_man',
-  'crowd_builder',
-  'crowd_jogger',
-  'crowd_asian_woman'
+  'nightout_crew'
 ];
 
 async function preloadRemainingHumans() {
@@ -2366,7 +2358,7 @@ async function preloadRemainingHumans() {
 async function boot() {
   const facadeKeys = Object.keys(FACADES);
   const baseResults = await Promise.all([
-    loadHDR('assets/hdri/evening_street_2k.hdr'),
+    Promise.resolve(null), // Lightweight mode: skip 6MB HDRI, use sky + directional/hemi lights
     loadTex('assets/textures/dublin_cloudy_sky.jpg'),
     loadTex('assets/textures/paving/diff.jpg'),
     loadTex('assets/textures/paving/nor.jpg', false),
@@ -2507,7 +2499,7 @@ function animate(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
   update(dt);
-  composer.render();
+  renderer.render(scene, camera);
   drawFXOverlay();
 }
 requestAnimationFrame(animate);
