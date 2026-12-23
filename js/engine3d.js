@@ -101,18 +101,17 @@ function pressFeedback(btn, kind = 'tap', playSound = true) {
 // Renderer, camera, post-processing
 // ---------------------------------------------------------------------------
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x2a2f38, 0.0095);
+scene.fog = new THREE.FogExp2(0x2a2f38, 0.0115);
 scene.background = new THREE.Color(0x2a2f38);
 
-const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.1, 240);
+const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.1, 180);
 camera.position.set(0, 2.65, 5.4);
 
-const renderer = new THREE.WebGLRenderer({ antialias: !LOW, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW ? 1 : 1.15));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
+renderer.shadowMap.enabled = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.12;
 container.appendChild(renderer.domElement);
 
 const composerTarget = new THREE.WebGLRenderTarget(1280, 720, {
@@ -211,7 +210,7 @@ scene.add(hemi);
 
 const skyLight = new THREE.DirectionalLight(0xd2e4ff, 1.12);
 skyLight.position.set(6, 18, 6);
-skyLight.castShadow = true;
+skyLight.castShadow = false;
 skyLight.shadow.mapSize.set(LOW ? 512 : 1024, LOW ? 512 : 1024);
 skyLight.shadow.camera.near = 1;
 skyLight.shadow.camera.far = 55;
@@ -249,7 +248,7 @@ function loadTex(path, srgb = true) {
   return new Promise((resolve) => {
     texLoader.load(path, (t) => {
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      t.anisotropy = Math.min(2, renderer.capabilities.getMaxAnisotropy());
       resolve(t);
     }, undefined, () => resolve(null));
   });
@@ -309,7 +308,7 @@ const MAX_LANE = 2;
 const ALL_LANES = [-2, -1, 0, 1, 2];
 const STREET_HALF = 7.0;
 const SEG_LEN = 22;
-const SEG_COUNT = 8;
+const SEG_COUNT = 6;
 const SPAWN_Z = -54;
 
 const FACADES = {
@@ -509,7 +508,7 @@ function buildRoad(diff, nor, rough) {
     color: 0x7a808a,
     envMapIntensity: 0.85
   });
-  if (!LOW) applyWetPuddleShader(roadMat);
+  // Lightweight mode: skip heavy per-pixel wet puddle noise shader
 
   const road = new THREE.Mesh(new THREE.PlaneGeometry(STREET_HALF * 2 + 8, length), roadMat);
   road.rotation.x = -Math.PI / 2;
@@ -869,7 +868,7 @@ function updateLightPools() {
 
 // ---------------------------------------------------------------------------
 // Rain streaks + puddle splash rings
-const RAIN_COUNT = LOW ? 220 : 520;
+const RAIN_COUNT = LOW ? 80 : 120;
 const rainPositions = new Float32Array(RAIN_COUNT * 6);
 for (let i = 0; i < RAIN_COUNT; i++) {
   const rx = (Math.random() - 0.5) * 16;
@@ -1088,7 +1087,7 @@ function addCrowdMember(key) {
 }
 
 function spawnCrowd() {
-  const n = LOW ? 6 : 12;
+  const n = LOW ? 2 : 4;
   for (let i = 0; i < n; i++) {
     addCrowdMember(SIDEWALK_INITIAL[i % SIDEWALK_INITIAL.length]);
   }
