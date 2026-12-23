@@ -1290,6 +1290,7 @@ function triggerGameOver() {
     <div class="go-pill"><strong>${rollsGrabbed}</strong><span>Pints</span></div>`;
   goStats.style.display = 'flex';
   startBtn.textContent = 'Play Again';
+  overlay.classList.remove('is-menu');
   overlay.classList.remove('hidden');
 }
 
@@ -2041,6 +2042,7 @@ function togglePause() {
     overlaySub.textContent = 'Catch your breath outside Arnotts. Press P or Resume when ready.';
     goStats.style.display = 'none';
     startBtn.textContent = 'Resume Run';
+    overlay.classList.remove('is-menu');
     overlay.classList.remove('hidden');
   } else if (state === 'paused') {
     state = 'playing';
@@ -2062,9 +2064,9 @@ pauseBtn.addEventListener('click', togglePause);
 // Boot — Fast initial load (core humans + props), then stream remaining MPFB2 cast
 // ---------------------------------------------------------------------------
 startBtn.disabled = true;
-startBtn.textContent = 'Loading Dublin Cast…';
+startBtn.textContent = 'Loading…';
 manager.onProgress = (_url, loaded, total) => {
-  if (!ready) startBtn.textContent = `Loading Henry Street… ${Math.round((loaded / total) * 100)}%`;
+  if (!ready) startBtn.textContent = `Loading… ${Math.round((loaded / total) * 100)}%`;
 };
 
 const PROP_CAST_KEYS = [
@@ -2241,7 +2243,7 @@ async function boot() {
 
   ready = true;
   startBtn.disabled = false;
-  startBtn.textContent = 'Hit Henry Street';
+  startBtn.textContent = 'Play';
   preloadRemainingHumans();
   if (params.has('autostart')) resetGame();
 }

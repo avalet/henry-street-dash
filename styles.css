@@ -22,44 +22,16 @@
 }
 
 body {
-  background-color: var(--win-bg);
-  background-image:
-    radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
-    radial-gradient(rgba(0, 0, 0, 0.06) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: 0 0, 12px 12px;
+  background: #0b1120;
   color: var(--win-text);
   font-family: var(--ui-sans);
+  width: 100vw;
   height: 100dvh;
   max-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 10px;
   overflow: hidden;
 }
 
-/* Classic Win95 bevelled outer window frame */
-.win-window {
-  width: min(1160px, 100%);
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--win-face);
-  border-top: 2px solid var(--win-light);
-  border-left: 2px solid var(--win-light);
-  border-right: 2px solid var(--win-dark);
-  border-bottom: 2px solid var(--win-dark);
-  box-shadow:
-    inset 1px 1px 0 var(--win-hi),
-    inset -1px -1px 0 var(--win-shadow),
-    4px 6px 0 rgba(0, 0, 0, 0.35);
-  padding: 3px;
-}
-
-/* Win95 Titlebar with Gaelic typography */
+/* Win95 Titlebar with Gaelic typography (used in Pause/Game Over dialog) */
 .win-titlebar {
   background: linear-gradient(90deg, var(--win-navy) 0%, var(--win-azure) 100%);
   color: #ffffff;
@@ -96,64 +68,13 @@ body {
   flex-shrink: 0;
 }
 
-.win-controls {
-  display: flex;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-.win-ctrl-btn {
-  width: 20px;
-  height: 18px;
-  background: var(--win-face);
-  color: #000;
-  border-top: 2px solid var(--win-light);
-  border-left: 2px solid var(--win-light);
-  border-right: 2px solid var(--win-dark);
-  border-bottom: 2px solid var(--win-dark);
-  font-family: var(--ui-sans);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.win-ctrl-btn:active {
-  border-top: 2px solid var(--win-dark);
-  border-left: 2px solid var(--win-dark);
-  border-right: 2px solid var(--win-light);
-  border-bottom: 2px solid var(--win-light);
-}
-
-/* Win95 Classic Menu Strip */
-.win-menubar {
-  display: flex;
-  gap: 12px;
-  padding: 2px 8px 4px;
-  font-family: var(--gaelic);
-  font-size: 12px;
-  color: #000;
-  border-bottom: 1px solid var(--win-shadow);
-  margin-bottom: 3px;
-}
-
-.win-menubar span u {
-  text-decoration: underline;
-}
-
-/* Sunken 3D Viewport Bezel */
+/* Full-screen 3D Viewport */
 .game-frame {
-  position: relative;
-  width: 100%;
-  flex: 1;
-  min-height: 0;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
   display: flex;
-  border-top: 2px solid var(--win-shadow);
-  border-left: 2px solid var(--win-shadow);
-  border-right: 2px solid var(--win-light);
-  border-bottom: 2px solid var(--win-light);
   background: #000;
   overflow: hidden;
 }
@@ -182,14 +103,19 @@ body {
   z-index: 4;
 }
 
-/* Win95 Status Bar HUD underneath viewport */
-.win-statusbar {
+/* Floating Top HUD Overlay */
+.hud-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 8;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 4px;
-  padding: 4px 2px 2px;
-  flex-wrap: wrap;
+  gap: 6px;
+  padding: max(8px, env(safe-area-inset-top)) 10px 0;
+  pointer-events: none;
 }
 
 .status-wells {
@@ -200,17 +126,17 @@ body {
 }
 
 .status-well {
-  background: var(--win-face);
-  border-top: 1px solid var(--win-shadow);
-  border-left: 1px solid var(--win-shadow);
-  border-right: 1px solid var(--win-light);
-  border-bottom: 1px solid var(--win-light);
-  padding: 3px 9px;
+  background: rgba(192, 192, 192, 0.88);
+  border-top: 1px solid var(--win-light);
+  border-left: 1px solid var(--win-light);
+  border-right: 1px solid var(--win-dark);
+  border-bottom: 1px solid var(--win-dark);
+  box-shadow: 1px 2px 0 rgba(0, 0, 0, 0.35);
+  padding: 3px 8px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   font-size: 12px;
-  min-width: 92px;
 }
 
 .stat-label {
@@ -237,16 +163,11 @@ body {
   letter-spacing: 1px;
 }
 
-.street-pill {
-  font-family: var(--gaelic);
-  font-size: 11px;
-  color: #005a2b;
-  font-weight: 700;
-}
-
 .status-actions {
   display: flex;
-  gap: 3px;
+  gap: 4px;
+  pointer-events: auto;
+  flex-shrink: 0;
 }
 
 /* Classic Win95 Tactile Push Button */
@@ -347,10 +268,10 @@ body {
   outline-offset: -5px;
 }
 
-/* Win95 Top Progressive Encounter Discovery Banner (sits cleanly above horizon) */
+/* Win95 Top Progressive Encounter Discovery Banner (sits cleanly below top HUD) */
 .encounter-banner {
   position: absolute;
-  top: 8px;
+  top: 46px;
   left: 50%;
   transform: translateX(-50%) translateY(-10px);
   width: min(460px, calc(100% - 20px));
@@ -424,7 +345,7 @@ body {
 /* Spice Bag Rush Meter (Win95 Progress Bar!) */
 .rush-bar-wrap {
   position: absolute;
-  top: 62px;
+  top: 102px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--win-face);
@@ -476,7 +397,7 @@ body {
   );
 }
 
-/* Win95 Dialog Modal Overlay (Start / Pause / Game Over) */
+/* Dialog Modal Overlay (Start / Pause / Game Over) */
 .overlay {
   position: absolute;
   inset: 0;
@@ -489,13 +410,42 @@ body {
   transition: opacity 0.2s ease;
 }
 
+.overlay.is-menu {
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.overlay.is-menu .menu-hide {
+  display: none !important;
+}
+
+.overlay.is-menu .win-dialog {
+  width: auto;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.overlay.is-menu .win-dialog-body {
+  padding: 0;
+}
+
+.overlay.is-menu .win-btn.btn-primary {
+  font-size: 20px;
+  padding: 12px 36px;
+  box-shadow:
+    inset 1px 1px 0 var(--win-hi),
+    inset -1px -1px 0 var(--win-shadow),
+    4px 5px 0 rgba(0, 0, 0, 0.45);
+}
+
 .overlay.hidden {
   opacity: 0;
   pointer-events: none;
 }
 
 .win-dialog {
-  width: min(610px, 100%);
+  width: min(520px, 100%);
   background: var(--win-face);
   border-top: 2px solid var(--win-light);
   border-left: 2px solid var(--win-light);
@@ -510,17 +460,9 @@ body {
   text-align: center;
 }
 
-.eyebrow {
-  display: inline-block;
-  font-family: var(--gaelic);
-  font-size: 11px;
-  color: #006400;
-  margin-bottom: 6px;
-}
-
 .title {
   font-family: var(--gaelic);
-  font-size: clamp(26px, 4.2vw, 42px);
+  font-size: clamp(24px, 4vw, 38px);
   color: #000080;
   text-shadow: 1px 1px 0 #ffffff;
   margin-bottom: 8px;
@@ -533,43 +475,6 @@ body {
   font-size: 13px;
   line-height: 1.45;
   margin-bottom: 14px;
-}
-
-.controls-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(95px, 1fr));
-  gap: 6px;
-  margin-bottom: 16px;
-}
-
-.ctrl-card {
-  background: #dfdfdf;
-  border-top: 1px solid var(--win-shadow);
-  border-left: 1px solid var(--win-shadow);
-  border-right: 1px solid var(--win-light);
-  border-bottom: 1px solid var(--win-light);
-  padding: 8px 6px;
-}
-
-.kbd {
-  display: inline-block;
-  background: var(--win-face);
-  border-top: 2px solid var(--win-light);
-  border-left: 2px solid var(--win-light);
-  border-right: 2px solid var(--win-dark);
-  border-bottom: 2px solid var(--win-dark);
-  padding: 2px 6px;
-  font-family: monospace;
-  font-size: 11px;
-  font-weight: 700;
-  color: #000;
-  margin-bottom: 4px;
-}
-
-.ctrl-desc {
-  font-family: var(--gaelic);
-  font-size: 11px;
-  color: #000080;
 }
 
 .gameover-stats {
@@ -603,35 +508,30 @@ body {
   color: #404040;
 }
 
-/* Win95 Bottom Control Dock (Left thumb steer, Right thumb Jump/Duck/Punch!) */
+/* Bottom Controls Overlay (Left thumb steer, Right thumb Jump/Duck/Punch) */
 .control-dock {
-  width: min(1160px, 100%);
-  margin-top: 6px;
-  flex-shrink: 0;
-  background: var(--win-face);
-  border-top: 2px solid var(--win-light);
-  border-left: 2px solid var(--win-light);
-  border-right: 2px solid var(--win-dark);
-  border-bottom: 2px solid var(--win-dark);
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.35);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+  pointer-events: none;
 }
 
 .pad-row {
   width: 100%;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
 }
 
 .pad-group {
   display: flex;
-  gap: 5px;
+  gap: 6px;
   align-items: center;
+  pointer-events: auto;
 }
 
 .pad-left {
@@ -646,30 +546,24 @@ body {
 .pad-steer,
 .pad-action {
   touch-action: manipulation;
+  background: rgba(192, 192, 192, 0.86);
+  box-shadow:
+    inset 1px 1px 0 var(--win-hi),
+    inset -1px -1px 0 var(--win-shadow),
+    2px 3px 0 rgba(0, 0, 0, 0.4);
+  padding: 8px 14px;
 }
 
-.legend {
-  font-family: var(--ui-sans);
-  font-size: 11px;
-  color: #111;
-  background: #dfdfdf;
-  border-top: 1px solid var(--win-shadow);
-  border-left: 1px solid var(--win-shadow);
-  border-right: 1px solid var(--win-light);
-  border-bottom: 1px solid var(--win-light);
-  padding: 4px 8px;
-  line-height: 1.35;
+.pad-action.punch {
+  background: rgba(20, 20, 20, 0.9);
 }
 
 @media (max-width: 720px) {
-  .controls-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .win-title-left {
     font-size: 12px;
   }
   .pad-row {
-    align-items: stretch;
+    align-items: flex-end;
   }
   .pad-steer,
   .pad-action {
