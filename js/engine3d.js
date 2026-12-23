@@ -101,8 +101,8 @@ function pressFeedback(btn, kind = 'tap', playSound = true) {
 // Renderer, camera, post-processing
 // ---------------------------------------------------------------------------
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x2a2f38, 0.0115);
-scene.background = new THREE.Color(0x2a2f38);
+scene.fog = new THREE.FogExp2(0x4a5568, 0.0105);
+scene.background = new THREE.Color(0x4a5568);
 
 const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.1, 180);
 camera.position.set(0, 2.65, 5.4);
@@ -111,7 +111,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'h
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
 renderer.shadowMap.enabled = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.25;
 container.appendChild(renderer.domElement);
 
 const composerTarget = new THREE.WebGLRenderTarget(1280, 720, {
@@ -205,10 +205,10 @@ resize();
 // ---------------------------------------------------------------------------
 // 3-Point Photoreal Dusk Lighting Rig (Cool Sky Key + Warm Rim + Cozy Lamps)
 // ---------------------------------------------------------------------------
-const hemi = new THREE.HemisphereLight(0x90b2ee, 0x3b2a20, 0.68);
+const hemi = new THREE.HemisphereLight(0xd8e8ff, 0x6b5648, 1.45);
 scene.add(hemi);
 
-const skyLight = new THREE.DirectionalLight(0xd2e4ff, 1.12);
+const skyLight = new THREE.DirectionalLight(0xeef6ff, 1.85);
 skyLight.position.set(6, 18, 6);
 skyLight.castShadow = false;
 skyLight.shadow.mapSize.set(LOW ? 512 : 1024, LOW ? 512 : 1024);
@@ -223,7 +223,7 @@ skyLight.shadow.normalBias = 0.015;
 scene.add(skyLight);
 scene.add(skyLight.target);
 
-const rimLight = new THREE.DirectionalLight(0xffb878, 0.88);
+const rimLight = new THREE.DirectionalLight(0xffcb96, 1.25);
 rimLight.position.set(-7, 6.5, -14);
 scene.add(rimLight);
 scene.add(rimLight.target);
@@ -2407,7 +2407,11 @@ async function boot() {
     cloudySky.mapping = THREE.EquirectangularReflectionMapping;
     scene.background = cloudySky;
     scene.backgroundBlurriness = 0.0;
-    scene.backgroundIntensity = 0.96;
+    scene.backgroundIntensity = 1.15;
+    if (!hdr) {
+      scene.environment = cloudySky;
+      scene.environmentIntensity = 1.05;
+    }
   } else if (hdr) {
     scene.background = hdr;
     scene.backgroundBlurriness = 0.45;
