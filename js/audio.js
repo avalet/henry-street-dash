@@ -1,4 +1,4 @@
-// Synthesized "Emerald Amen — Irish Reel & DnB" Audio Engine (Web Audio API — zero external dependencies)
+// Synthesized + MusyngKite SoundFont "Emerald Amen — Irish Reel & DnB" Audio Engine
 window.HSD = window.HSD || {};
 
 window.HSD.Audio = (function () {
@@ -7,6 +7,104 @@ window.HSD.Audio = (function () {
   let musicTimer = null;
   let step = 0; // 16th-note step (16 steps per bar, 32 bars = 512 steps)
   let nextNoteTime = 0;
+
+  // --- MusyngKite SoundFont Sample Engine (same CDN & anchor sampling as Daw) ---
+  const SOUNDFONT_CDN = 'https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/MusyngKite/';
+  const SF_NOTES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const sampleBuffers = new Map();
+  const samplePromises = new Map();
+  let preloaded = false;
+
+  function midiToSfNote(midi) {
+    return SF_NOTES[midi % 12] + (Math.floor(midi / 12) - 1);
+  }
+
+  function anchorMidi(midi) {
+    return Math.max(24, Math.min(108, Math.round(midi / 3) * 3));
+  }
+
+  function loadSample(sfName, anchor) {
+    const key = sfName + ':' + anchor;
+    if (sampleBuffers.has(key)) return Promise.resolve(sampleBuffers.get(key));
+    if (samplePromises.has(key)) return samplePromises.get(key);
+    const c = ensureCtx();
+    if (!c) return Promise.resolve(null);
+    const url = SOUNDFONT_CDN + sfName + '-mp3/' + midiToSfNote(anchor) + '.mp3';
+    const p = fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(r.status);
+        return r.arrayBuffer();
+      })
+      .then((arr) => c.decodeAudioData(arr))
+      .then((buf) => {
+        sampleBuffers.set(key, buf);
+        return buf;
+      })
+      .catch(() => null);
+    samplePromises.set(key, p);
+    return p;
+  }
+
+  function getNearestSample(sfName, midi) {
+    const anchor = anchorMidi(midi);
+    const exact = sampleBuffers.get(sfName + ':' + anchor);
+    if (exact) return { buffer: exact, rootMidi: anchor };
+    const prefix = sfName + ':';
+    let best = null;
+    let bestDist = Infinity;
+    for (const [k, buf] of sampleBuffers.entries()) {
+      if (!k.startsWith(prefix)) continue;
+      const m = Number(k.slice(prefix.length));
+      const d = Math.abs(m - midi);
+      if (d < bestDist) {
+        bestDist = d;
+        best = { buffer: buf, rootMidi: m };
+      }
+    }
+    return best;
+  }
+
+  function playSoundfontNote(c, sfName, midi, t, dur, vol, isPlucked = false) {
+    const sample = getNearestSample(sfName, midi);
+    if (!sample || !sample.buffer) {
+      loadSample(sfName, anchorMidi(midi));
+      return false;
+    }
+    const src = c.createBufferSource();
+    src.buffer = sample.buffer;
+    src.playbackRate.setValueAtTime(Math.pow(2, (midi - sample.rootMidi) / 12), t);
+
+    const g = c.createGain();
+    const atk = isPlucked ? 0.006 : 0.025;
+    const rel = isPlucked ? Math.min(0.65, Math.max(0.2, sample.buffer.duration - dur)) : 0.22;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + atk);
+    g.gain.setValueAtTime(vol * (isPlucked ? 0.72 : 0.9), t + Math.max(atk + 0.015, dur));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + rel);
+
+    src.connect(g);
+    g.connect(c.destination);
+    src.start(t);
+    src.stop(t + dur + rel + 0.04);
+    return true;
+  }
+
+  function preloadSoundfonts() {
+    if (preloaded) return;
+    preloaded = true;
+    const plan = [
+      ['fiddle', [60, 63, 66, 69, 72, 75, 78]],
+      ['flute', [60, 63, 66, 69, 72, 75, 78, 81]],
+      ['bagpipe', [51, 57]],
+      ['orchestral_harp', [57, 60, 63, 66, 69, 72, 75, 78]],
+      ['accordion', [48, 51, 54, 57, 60, 63, 66]],
+      ['acoustic_guitar_steel', [42, 48, 51, 54, 57, 60, 63]],
+      ['taiko_drum', [39, 45]]
+    ];
+    plan.forEach(([sfName, anchors]) => {
+      anchors.forEach((a) => loadSample(sfName, a));
+    });
+  }
 
   // 172 BPM Drum & Bass tempo -> 16th-note duration in seconds
   const BPM = 172;
@@ -218,11 +316,16 @@ window.HSD.Audio = (function () {
   }
 
   function playLead(c, t, midi, isFiddle, vel = 0.85) {
+    // Use real MusyngKite SoundFont samples (fiddle / flute) when loaded
+    const sfName = isFiddle ? 'fiddle' : 'flute';
+    if (playSoundfontNote(c, sfName, midi, t, STEP_SEC * 1.9, vel * (isFiddle ? 0.24 : 0.22), false)) {
+      return;
+    }
+    // Fallback synth while samples finish downloading
     const f = midiToFreq(midi);
     const osc = c.createOscillator();
     const g = c.createGain();
     if (isFiddle) {
-      // Bowed Irish fiddle timbre (filtered sawtooth)
       osc.type = 'sawtooth';
       const bp = c.createBiquadFilter();
       bp.type = 'lowpass';
@@ -235,7 +338,6 @@ window.HSD.Audio = (function () {
       osc.connect(bp);
       bp.connect(g);
     } else {
-      // Breathy Irish tin whistle with grace-note cut
       osc.type = 'sine';
       osc.frequency.setValueAtTime(midiToFreq(midi + 2), t);
       osc.frequency.exponentialRampToValueAtTime(f, t + 0.018);
@@ -250,6 +352,18 @@ window.HSD.Audio = (function () {
   }
 
   function playCelticChop(c, t, chord, isHarp) {
+    if (isHarp) {
+      const m = chord[0] + 12;
+      if (playSoundfontNote(c, 'orchestral_harp', m, t, STEP_SEC * 3.2, 0.16, true)) return;
+    } else {
+      let playedAll = true;
+      chord.forEach((n, idx) => {
+        const okAcc = playSoundfontNote(c, 'accordion', n + 12, t + idx * 0.004, STEP_SEC * 1.6, 0.075, true);
+        const okGtr = playSoundfontNote(c, 'acoustic_guitar_steel', n, t + idx * 0.006, STEP_SEC * 2.0, 0.07, true);
+        if (!okAcc && !okGtr) playedAll = false;
+      });
+      if (playedAll) return;
+    }
     chord.forEach((n, idx) => {
       const osc = c.createOscillator();
       const g = c.createGain();
@@ -266,7 +380,10 @@ window.HSD.Audio = (function () {
   }
 
   function playPipeDrone(c, t, dur) {
-    // Uilleann-style D3 + A3 soft drone
+    // Uilleann-style D3 + A3 bagpipe SoundFont drone
+    const ok1 = playSoundfontNote(c, 'bagpipe', 50, t, dur, 0.11, false);
+    const ok2 = playSoundfontNote(c, 'bagpipe', 57, t, dur, 0.085, false);
+    if (ok1 || ok2) return;
     [50, 57].forEach((m, i) => {
       const osc = c.createOscillator();
       const lp = c.createBiquadFilter();
@@ -322,7 +439,7 @@ window.HSD.Audio = (function () {
       }
     }
 
-    // 3. Celtic Harp (quarter notes) & Accordion/Guitar offbeat chops
+    // 3. Celtic Harp (quarter notes) & Accordion/Steel Guitar offbeat chops
     if (pos % 4 === 0) {
       playCelticChop(c, t, [CHORD_BARS[chordIdx][(pos / 4) % 4]], true);
     }
@@ -330,11 +447,20 @@ window.HSD.Audio = (function () {
       playCelticChop(c, t, CHORD_BARS[chordIdx], false);
     }
 
-    // 4. Rolling DnB Moog Sub Bass (bars 9-32, locked to two-step kick on 0 and 10)
+    // 4. Rolling DnB Moog Sub Bass & Bodhrán Taiko accents (bars 9-32)
     if (!isIntro) {
       const root = BASS_ROOTS[chordIdx];
-      if (pos === 0) playSubBass(c, t, root, STEP_SEC * 7, isFinalDrop ? 0.98 : 0.90);
-      if (pos === 10) playSubBass(c, t, root, STEP_SEC * 5, isFinalDrop ? 0.92 : 0.84);
+      if (pos === 0) {
+        playSubBass(c, t, root, STEP_SEC * 7, isFinalDrop ? 0.98 : 0.90);
+        playSoundfontNote(c, 'taiko_drum', 38, t, STEP_SEC * 2, 0.16, true);
+      }
+      if (pos === 6) {
+        playSoundfontNote(c, 'taiko_drum', 45, t, STEP_SEC * 1.5, 0.11, true);
+      }
+      if (pos === 10) {
+        playSubBass(c, t, root, STEP_SEC * 5, isFinalDrop ? 0.92 : 0.84);
+        playSoundfontNote(c, 'taiko_drum', 38, t, STEP_SEC * 2, 0.14, true);
+      }
     }
 
     // 5. 172 BPM Drum & Bass Breakbeat
@@ -380,6 +506,7 @@ window.HSD.Audio = (function () {
     stopMusic();
     const c = ensureCtx();
     if (!c) return;
+    preloadSoundfonts();
     step = 0;
     nextNoteTime = c.currentTime + 0.05;
     musicTimer = setInterval(() => {
