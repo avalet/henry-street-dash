@@ -101,10 +101,10 @@ function pressFeedback(btn, kind = 'tap', playSound = true) {
 // Renderer, camera, post-processing
 // ---------------------------------------------------------------------------
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x4a5568, 0.0105);
+scene.fog = new THREE.FogExp2(0x4a5568, 0.0068);
 scene.background = new THREE.Color(0x4a5568);
 
-const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.1, 180);
+const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.1, 400);
 camera.position.set(0, 2.65, 5.4);
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -508,7 +508,7 @@ function buildRoad(diff, nor, rough) {
     color: 0x7a808a,
     envMapIntensity: 0.85
   });
-  // Lightweight mode: skip heavy per-pixel wet puddle noise shader
+  applyWetPuddleShader(roadMat);
 
   const road = new THREE.Mesh(new THREE.PlaneGeometry(STREET_HALF * 2 + 8, length), roadMat);
   road.rotation.x = -Math.PI / 2;
