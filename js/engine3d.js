@@ -13,6 +13,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 const Audio = window.HSD.Audio;
 const params = new URLSearchParams(location.search);
 const LOW = params.has('low') || window.matchMedia('(pointer: coarse)').matches;
+const ULTRA_LITE = params.has('lite') || localStorage.getItem('hsd_ultra_lite') === '1';
+window.HSD = window.HSD || {};
+window.HSD.ULTRA_LITE = ULTRA_LITE;
 const DEBUG_PUNCH = params.get('debug') === 'punch';
 
 // ---------------------------------------------------------------------------
@@ -25,7 +28,14 @@ const scoreEl = document.getElementById('scoreVal');
 const bestEl = document.getElementById('bestVal');
 const comboEl = document.getElementById('comboVal');
 const comboWell = document.getElementById('comboWell');
+const modeBadge = document.getElementById('modeBadge');
+const modeBadgeVal = document.getElementById('modeBadgeVal');
+const liteBadge = document.getElementById('liteBadge');
 const heartsEl = document.getElementById('heartsVal');
+const levelHud = document.getElementById('levelHud');
+const levelLabel = document.getElementById('levelLabel');
+const levelRemain = document.getElementById('levelRemain');
+const levelFill = document.getElementById('levelFill');
 const challengeHud = document.getElementById('challengeHud');
 const challengeVs = document.getElementById('challengeVs');
 const challengeDelta = document.getElementById('challengeDelta');
@@ -33,6 +43,8 @@ const challengeFill = document.getElementById('challengeFill');
 const menuChallengePill = document.getElementById('menuChallengePill');
 const rushWrap = document.getElementById('rushWrap');
 const rushFill = document.getElementById('rushFill');
+const magnetWrap = document.getElementById('magnetWrap');
+const magnetFill = document.getElementById('magnetFill');
 const encBanner = document.getElementById('encounterBanner');
 const encName = document.getElementById('encName');
 const encAction = document.getElementById('encAction');
@@ -41,13 +53,27 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlayTitle');
 const goStats = document.getElementById('goStats');
 const startBtn = document.getElementById('startBtn');
+const nextLevelBtn = document.getElementById('nextLevelBtn');
 const shareBtn = document.getElementById('shareBtn');
 const shareStatus = document.getElementById('shareStatus');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsModal = document.getElementById('settingsModal');
+const settingsXBtn = document.getElementById('settingsXBtn');
+const settingsCloseBtn = document.getElementById('settingsCloseBtn');
+const ultraLiteToggle = document.getElementById('ultraLiteToggle');
+const musicToggle = document.getElementById('musicToggle');
+const sfxToggle = document.getElementById('sfxToggle');
+const modeEndlessBtn = document.getElementById('modeEndlessBtn');
+const modeLevelsBtn = document.getElementById('modeLevelsBtn');
+const levelSelectWrap = document.getElementById('levelSelectWrap');
+const levelGrid = document.getElementById('levelGrid');
+const levelPreviewText = document.getElementById('levelPreviewText');
 const muteBtn = document.getElementById('muteBtn');
 const pauseBtn = document.getElementById('pauseBtn');
 const punchBtn = document.getElementById('punchBtn');
 const pintRack = document.getElementById('pintRack');
 const hapticLabel = document.getElementById('hapticLabel');
+if (ULTRA_LITE && liteBadge) liteBadge.classList.remove('hidden');
 
 // Challenge link support (?beat=420 or ?challenge=420)
 const rawBeat = params.get('beat') ?? params.get('challenge');
@@ -104,11 +130,11 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x4a5568, 0.0068);
 scene.background = new THREE.Color(0x4a5568);
 
-const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.1, 400);
+const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.1, ULTRA_LITE ? 280 : 400);
 camera.position.set(0, 2.65, 5.4);
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ULTRA_LITE ? 0.85 : 1.0));
 renderer.shadowMap.enabled = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
@@ -230,7 +256,7 @@ scene.add(rimLight.target);
 
 const lampLights = [];
 const spillLights = [];
-for (let i = 0; i < (LOW ? 1 : 2); i++) {
+for (let i = 0; i < (ULTRA_LITE ? 1 : (LOW ? 1 : 2)); i++) {
   const l = new THREE.PointLight(0xffaa56, 14, 18, 2);
   scene.add(l);
   lampLights.push(l);
@@ -308,7 +334,7 @@ const MAX_LANE = 2;
 const ALL_LANES = [-2, -1, 0, 1, 2];
 const STREET_HALF = 7.0;
 const SEG_LEN = 22;
-const SEG_COUNT = 6;
+const SEG_COUNT = ULTRA_LITE ? 5 : 6;
 const SPAWN_Z = -54;
 
 const FACADES = {
@@ -348,11 +374,438 @@ const RIGHT_SEQ = [
 const assets = { facades: {}, facades3d: {}, cast: {}, humans: {} };
 let luasMesh = null;
 let crossStreetGroup = null;
+let baseSkyTex = null;
 let introTime = 0;
 let introBell1 = false;
 let introBell2 = false;
 const streetSegments = [];
+const themeArches = [];
 let roadTextures = [];
+let activeThemeId = 'default';
+let weatherMode = 'rain';
+
+// ---------------------------------------------------------------------------
+// Street Themes (Christmas, Halloween, Match Day, Workday, Black Friday, Sunny, 2 AM...)
+// ---------------------------------------------------------------------------
+const STREET_THEMES = {
+  default: {
+    name: 'Dublin Dusk', emoji: '🌆',
+    bgHex: 0x4a5568, fogHex: 0x4a5568, fogDensity: 0.0068,
+    hemiSky: 0xd8e8ff, hemiGround: 0x6b5648, hemiInt: 1.45,
+    keyColor: 0xeef6ff, keyInt: 1.85, rimColor: 0xffcb96, rimInt: 1.25,
+    lampColor: 0xffaa56, lampInt: 14, exposure: 1.25,
+    weather: 'rain', weatherColor: 0xc8dcff, weatherOpacity: 0.22,
+    buntCols: [0x169b62, 0xffffff, 0xff883e], bulbColor: 0xffb84d, showSkyTex: true
+  },
+  sunny: {
+    name: 'Sunny Morning', emoji: '☀️',
+    bgHex: 0x68b5f5, fogHex: 0x8fd0ff, fogDensity: 0.0042,
+    hemiSky: 0xffffff, hemiGround: 0x9e8c72, hemiInt: 1.65,
+    keyColor: 0xfff6dd, keyInt: 2.35, rimColor: 0xbae6fd, rimInt: 0.9,
+    lampColor: 0xffe4a8, lampInt: 3, exposure: 1.32,
+    weather: 'none', weatherColor: 0xffffff, weatherOpacity: 0,
+    buntCols: [0x0ea5e9, 0xfef08a, 0xffffff], bulbColor: 0xfff3b0, showSkyTex: false
+  },
+  workday: {
+    name: 'Workday Rush', emoji: '💼',
+    bgHex: 0x8c9bad, fogHex: 0x8c9bad, fogDensity: 0.0062,
+    hemiSky: 0xdde7f2, hemiGround: 0x5c626d, hemiInt: 1.4,
+    keyColor: 0xf1f5f9, keyInt: 1.75, rimColor: 0xcbd5e1, rimInt: 1.0,
+    lampColor: 0xfde68a, lampInt: 6, exposure: 1.2,
+    weather: 'none', weatherColor: 0xc8dcff, weatherOpacity: 0,
+    buntCols: [0x334155, 0x94a3b8, 0x0ea5e9], bulbColor: 0xe2e8f0, showSkyTex: true
+  },
+  gameday: {
+    name: 'Match Day (GAA)', emoji: '🏐',
+    bgHex: 0x2a6d4f, fogHex: 0x2f5f4f, fogDensity: 0.0052,
+    hemiSky: 0xd1fae5, hemiGround: 0x7f1d1d, hemiInt: 1.5,
+    keyColor: 0xfef9c3, keyInt: 2.0, rimColor: 0x4ade80, rimInt: 1.25,
+    lampColor: 0xffd166, lampInt: 12, exposure: 1.28,
+    weather: 'confetti', weatherColor: 0x4ade80, weatherOpacity: 0.65,
+    buntCols: [0x15803d, 0xdc2626, 0xfef08a], bulbColor: 0x22c55e, showSkyTex: false
+  },
+  blackfriday: {
+    name: 'Black Friday', emoji: '🛍️',
+    bgHex: 0x16161d, fogHex: 0x20151b, fogDensity: 0.0072,
+    hemiSky: 0xfca5a5, hemiGround: 0x1f2937, hemiInt: 1.15,
+    keyColor: 0xfef08a, keyInt: 1.9, rimColor: 0xef4444, rimInt: 1.6,
+    lampColor: 0xfacc15, lampInt: 18, exposure: 1.26,
+    weather: 'sparks', weatherColor: 0xfacc15, weatherOpacity: 0.55,
+    buntCols: [0xef4444, 0xfacc15, 0x111827], bulbColor: 0xfacc15, showSkyTex: false
+  },
+  golden: {
+    name: 'Golden Hour', emoji: '🌇',
+    bgHex: 0xd97a4a, fogHex: 0xc26c48, fogDensity: 0.0055,
+    hemiSky: 0xffedd5, hemiGround: 0x7c2d12, hemiInt: 1.55,
+    keyColor: 0xffb36b, keyInt: 2.25, rimColor: 0xf43f5e, rimInt: 1.35,
+    lampColor: 0xfb923c, lampInt: 14, exposure: 1.28,
+    weather: 'none', weatherColor: 0xffedd5, weatherOpacity: 0,
+    buntCols: [0xf59e0b, 0xfb7185, 0xfef08a], bulbColor: 0xf59e0b, showSkyTex: false
+  },
+  rainy: {
+    name: 'Rainy Rush Hour', emoji: '🌧️',
+    bgHex: 0x2a3548, fogHex: 0x2c3a4f, fogDensity: 0.0085,
+    hemiSky: 0x93c5fd, hemiGround: 0x334155, hemiInt: 1.25,
+    keyColor: 0xbfdbfe, keyInt: 1.55, rimColor: 0xf59e0b, rimInt: 1.3,
+    lampColor: 0xfbbf24, lampInt: 18, exposure: 1.22,
+    weather: 'rain', weatherColor: 0xbfdbfe, weatherOpacity: 0.38,
+    buntCols: [0x38bdf8, 0x1e3a8a, 0xe2e8f0], bulbColor: 0xfbbf24, showSkyTex: true
+  },
+  halloween: {
+    name: 'Halloween Night', emoji: '🎃',
+    bgHex: 0x1c1230, fogHex: 0x2c1638, fogDensity: 0.0082,
+    hemiSky: 0xa855f7, hemiGround: 0x431407, hemiInt: 1.15,
+    keyColor: 0xf97316, keyInt: 1.75, rimColor: 0xc084fc, rimInt: 1.6,
+    lampColor: 0xff7a1a, lampInt: 20, exposure: 1.28,
+    weather: 'sparks', weatherColor: 0xf97316, weatherOpacity: 0.62,
+    buntCols: [0xf97316, 0x7e22ce, 0x111827], bulbColor: 0xf97316, showSkyTex: false
+  },
+  christmas: {
+    name: 'Christmas on Henry St', emoji: '🎄',
+    bgHex: 0x13203d, fogHex: 0x1f3052, fogDensity: 0.0064,
+    hemiSky: 0xdbeafe, hemiGround: 0x7f1d1d, hemiInt: 1.35,
+    keyColor: 0xfff1c9, keyInt: 1.9, rimColor: 0xf87171, rimInt: 1.3,
+    lampColor: 0xffd27a, lampInt: 20, exposure: 1.32,
+    weather: 'snow', weatherColor: 0xffffff, weatherOpacity: 0.72,
+    buntCols: [0xdc2626, 0x16a34a, 0xfde047], bulbColor: 0xfde047, showSkyTex: false
+  },
+  late2am: {
+    name: '2:00 AM After-Hours', emoji: '🌙',
+    bgHex: 0x0b0e1f, fogHex: 0x14132e, fogDensity: 0.0086,
+    hemiSky: 0x38bdf8, hemiGround: 0x831843, hemiInt: 1.1,
+    keyColor: 0x67e8f9, keyInt: 1.55, rimColor: 0xf472b6, rimInt: 1.85,
+    lampColor: 0xf472b6, lampInt: 20, exposure: 1.34,
+    weather: 'rain', weatherColor: 0x67e8f9, weatherOpacity: 0.28,
+    buntCols: [0xec4899, 0x06b6d4, 0xa855f7], bulbColor: 0x22d3ee, showSkyTex: false
+  },
+  finalchaos: {
+    name: 'All-Ireland Final', emoji: '🏆',
+    bgHex: 0x14332a, fogHex: 0x1b3a32, fogDensity: 0.0058,
+    hemiSky: 0xfef08a, hemiGround: 0x166534, hemiInt: 1.55,
+    keyColor: 0xfef08a, keyInt: 2.15, rimColor: 0xef4444, rimInt: 1.6,
+    lampColor: 0xfacc15, lampInt: 20, exposure: 1.34,
+    weather: 'confetti', weatherColor: 0xfde047, weatherOpacity: 0.78,
+    buntCols: [0x16a34a, 0xdc2626, 0xfde047], bulbColor: 0xfde047, showSkyTex: false
+  }
+};
+
+// 10-Level Campaign (escalating speed, crowd density, roster & distinct street designs)
+const LEVELS = [
+  { id: 1, name: 'Sunny Morning', theme: 'sunny', goal: 140, baseSpeed: 3.4, maxSpeed: 5.0, fill: [2, 2], mover: 0.08,
+    types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl'] },
+  { id: 2, name: 'Workday Rush', theme: 'workday', goal: 175, baseSpeed: 3.8, maxSpeed: 5.6, fill: [2, 3], mover: 0.16,
+    types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl', 'tracksuit_lad'] },
+  { id: 3, name: 'Match Day (GAA)', theme: 'gameday', goal: 210, baseSpeed: 4.1, maxSpeed: 6.1, fill: [2, 3], mover: 0.22,
+    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'seagull_eating'] },
+  { id: 4, name: 'Black Friday', theme: 'blackfriday', goal: 245, baseSpeed: 4.4, maxSpeed: 6.6, fill: [3, 3], mover: 0.28,
+    types: ['dublin_shopper', 'dublin_shopper', 'cafe_girl', 'busker_musician', 'tracksuit_lad', 'pedestrian_diverse'] },
+  { id: 5, name: 'Golden Hour', theme: 'golden', goal: 280, baseSpeed: 4.7, maxSpeed: 7.0, fill: [3, 4], mover: 0.34,
+    types: ['dublin_shopper', 'cafe_girl', 'busker_musician', 'gaa_pub_fan', 'seagull_eating', 'seagull_fly'] },
+  { id: 6, name: 'Rainy Rush Hour', theme: 'rainy', goal: 315, baseSpeed: 5.0, maxSpeed: 7.5, fill: [3, 4], mover: 0.40,
+    types: ['dublin_shopper', 'cafe_girl', 'delivery_ebike', 'delivery_ebike', 'tracksuit_lad', 'seagull_fly'] },
+  { id: 7, name: 'Halloween Night', theme: 'halloween', goal: 350, baseSpeed: 5.3, maxSpeed: 8.0, fill: [3, 4], mover: 0.45,
+    types: ['nightout_crew', 'nightout_crew', 'tracksuit_lad', 'delivery_ebike', 'seagull_fly', 'cafe_girl'] },
+  { id: 8, name: 'Christmas St', theme: 'christmas', goal: 385, baseSpeed: 5.6, maxSpeed: 8.4, fill: [3, 4], mover: 0.50,
+    types: ['dublin_shopper', 'cafe_girl', 'busker_musician', 'gaa_pub_fan', 'nightout_crew', 'street_sleeper', 'seagull_fly'] },
+  { id: 9, name: '2:00 AM', theme: 'late2am', goal: 420, baseSpeed: 6.0, maxSpeed: 8.9, fill: [3, 4], mover: 0.56,
+    types: ['nightout_crew', 'delivery_ebike', 'gaa_pub_fan', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_fly'] },
+  { id: 10, name: 'All-Ireland Final', theme: 'finalchaos', goal: 480, baseSpeed: 6.4, maxSpeed: 9.6, fill: [4, 4], mover: 0.65,
+    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'nightout_crew', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly'] }
+];
+
+function applyStreetTheme(themeId) {
+  const th = STREET_THEMES[themeId] || STREET_THEMES.default;
+  activeThemeId = themeId in STREET_THEMES ? themeId : 'default';
+  weatherMode = th.weather;
+
+  const bgCol = new THREE.Color(th.bgHex);
+  scene.fog.color.setHex(th.fogHex);
+  scene.fog.density = th.fogDensity;
+  if (th.showSkyTex && baseSkyTex) {
+    scene.background = baseSkyTex;
+    scene.backgroundIntensity = 1.15;
+  } else {
+    scene.background = bgCol;
+    scene.backgroundIntensity = 1.0;
+  }
+
+  hemi.color.setHex(th.hemiSky);
+  hemi.groundColor.setHex(th.hemiGround);
+  hemi.intensity = th.hemiInt;
+  skyLight.color.setHex(th.keyColor);
+  skyLight.intensity = th.keyInt;
+  rimLight.color.setHex(th.rimColor);
+  rimLight.intensity = th.rimInt;
+  renderer.toneMappingExposure = th.exposure;
+  lampLights.forEach((l) => {
+    l.color.setHex(th.lampColor);
+    l.intensity = th.lampInt;
+  });
+
+  if (typeof rainLines !== 'undefined' && rainLines) {
+    rainLines.visible = RAIN_COUNT > 0 && th.weather !== 'none';
+    rainLines.material.color.setHex(th.weatherColor);
+    rainLines.material.opacity = th.weatherOpacity;
+  }
+
+  for (const arch of themeArches) {
+    if (arch.bulbMat) {
+      arch.bulbMat.emissive.setHex(th.bulbColor);
+      arch.bulbMat.color.setHex(th.bulbColor);
+    }
+    arch.buntMats.forEach((bm, idx) => {
+      bm.color.setHex(th.buntCols[idx % th.buntCols.length]);
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Ultra-Lite Procedural Textures & Low-Poly Models (ZERO downloads needed!)
+// ---------------------------------------------------------------------------
+function makeLiteCobbleTex(rx = 3, ry = 40) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#474e59';
+  g.fillRect(0, 0, 128, 128);
+  for (let row = 0; row < 8; row++) {
+    const off = (row % 2) * 16;
+    for (let col = -1; col < 5; col++) {
+      const shade = 78 + ((row * 17 + col * 31) & 31);
+      g.fillStyle = `rgb(${shade},${shade + 3},${shade + 9})`;
+      g.fillRect(col * 32 + off + 2, row * 16 + 2, 28, 12);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const liteFacadeTexCache = {};
+function makeLiteFacadeTex(key) {
+  if (liteFacadeTexCache[key]) return liteFacadeTexCache[key];
+  const palettes = {
+    arnotts: { wall: '#8f3a2e', trim: '#e8d7bd', win: '#fde68a', aw: '#11352a' },
+    penneys: { wall: '#d6dce5', trim: '#1e3a8a', win: '#bae6fd', aw: '#16399a' },
+    georgian: { wall: '#9a4f3a', trim: '#f5efe6', win: '#fcd34d', aw: '#7a1418' },
+    stone: { wall: '#78716c', trim: '#e7e5e4', win: '#fde68a', aw: '#1f2937' }
+  };
+  const pal = palettes[key] || palettes.georgian;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = pal.wall;
+  g.fillRect(0, 0, 128, 128);
+  // Cornice & ground fascia
+  g.fillStyle = pal.trim;
+  g.fillRect(0, 0, 128, 8);
+  g.fillRect(0, 82, 128, 10);
+  g.fillStyle = pal.aw;
+  g.fillRect(0, 92, 128, 36);
+  // Windows
+  for (let r = 0; r < 2; r++) {
+    for (let col = 0; col < 4; col++) {
+      const wx = 10 + col * 30;
+      const wy = 18 + r * 30;
+      g.fillStyle = pal.trim;
+      g.fillRect(wx - 2, wy - 2, 18, 22);
+      g.fillStyle = (r + col) % 3 === 0 ? '#1e293b' : pal.win;
+      g.fillRect(wx, wy, 14, 18);
+    }
+  }
+  // Shop windows
+  for (let col = 0; col < 2; col++) {
+    g.fillStyle = pal.win;
+    g.fillRect(10 + col * 62, 100, 48, 24);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  liteFacadeTexCache[key] = t;
+  return t;
+}
+
+const liteGeos = {
+  box: new THREE.BoxGeometry(1, 1, 1),
+  head: new THREE.SphereGeometry(0.145, 8, 6),
+  wheel: new THREE.CylinderGeometry(0.28, 0.28, 0.12, 10),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, 8)
+};
+
+function makeLiteSpire() {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2, emissive: 0x334155, emissiveIntensity: 0.35 });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(1.1, 120, 8), mat);
+  cone.position.y = 60;
+  g.add(cone);
+  return g;
+}
+
+const LITE_HUMAN_COLORS = {
+  player_dublin: { coat: 0x059669, pants: 0x1e3a8a, hat: 0xf59e0b, skin: 0xfde68a },
+  cafe_girl: { coat: 0x1f2937, pants: 0x2563eb, hat: 0x7c2d12, skin: 0xfde68a },
+  gaa_pub_fan: { coat: 0x16a34a, stripe: 0xdc2626, pants: 0x111827, hat: 0x15803d, skin: 0xfed7aa },
+  tracksuit_lad: { coat: 0x64748b, pants: 0x334155, hat: 0x0f172a, skin: 0xfed7aa },
+  yup_bro_mate: { coat: 0x475569, pants: 0x1e293b, hat: 0x0f172a, skin: 0xfed7aa },
+  dublin_shopper: { coat: 0x0284c7, pants: 0x1e293b, hat: 0x78350f, skin: 0xfde68a },
+  pedestrian_elder: { coat: 0x92400e, pants: 0x374151, hat: 0xd1d5db, skin: 0xfcd5b5 },
+  pedestrian_diverse: { coat: 0xd97706, pants: 0x1f2937, hat: 0x111827, skin: 0x8d5524 },
+  busker_musician: { coat: 0x0f766e, pants: 0x1f2937, hat: 0x451a03, skin: 0xfde68a },
+  nightout_crew: { coat: 0xec4899, pants: 0x111827, hat: 0x1e1b4b, skin: 0xfde68a },
+  delivery_ebike: { coat: 0x111827, pants: 0x0f172a, hat: 0x0f172a, skin: 0xfed7aa, bag: 0x14b8a6 }
+};
+
+function makeLiteHuman(key, scale = 1.0) {
+  const pal = LITE_HUMAN_COLORS[key] || { coat: 0x64748b, pants: 0x1e293b, hat: 0x334155, skin: 0xfde68a };
+  const g = new THREE.Group();
+  const coatMat = new THREE.MeshLambertMaterial({ color: pal.coat });
+  const pantsMat = new THREE.MeshLambertMaterial({ color: pal.pants });
+  const skinMat = new THREE.MeshLambertMaterial({ color: pal.skin });
+  const hatMat = new THREE.MeshLambertMaterial({ color: pal.hat });
+
+  // Legs
+  for (const sx of [-0.11, 0.11]) {
+    const leg = new THREE.Mesh(liteGeos.box, pantsMat);
+    leg.scale.set(0.15, 0.68, 0.16);
+    leg.position.set(sx, 0.34, 0);
+    g.add(leg);
+  }
+  // Torso
+  const torso = new THREE.Mesh(liteGeos.box, coatMat);
+  torso.scale.set(0.42, 0.56, 0.24);
+  torso.position.set(0, 0.96, 0);
+  g.add(torso);
+  if (pal.stripe) {
+    const stripe = new THREE.Mesh(liteGeos.box, new THREE.MeshLambertMaterial({ color: pal.stripe }));
+    stripe.scale.set(0.43, 0.16, 0.25);
+    stripe.position.set(0, 0.98, 0);
+    g.add(stripe);
+  }
+  // Arms
+  for (const sx of [-0.28, 0.28]) {
+    const arm = new THREE.Mesh(liteGeos.box, coatMat);
+    arm.scale.set(0.12, 0.48, 0.14);
+    arm.position.set(sx, 0.96, 0);
+    g.add(arm);
+  }
+  // Head + hair/beanie
+  const head = new THREE.Mesh(liteGeos.head, skinMat);
+  head.position.set(0, 1.42, 0);
+  g.add(head);
+  const hat = new THREE.Mesh(liteGeos.box, hatMat);
+  hat.scale.set(0.29, 0.14, 0.29);
+  hat.position.set(0, 1.52, -0.01);
+  g.add(hat);
+
+  // Special props for readability
+  if (key === 'delivery_ebike') {
+    const box = new THREE.Mesh(liteGeos.box, new THREE.MeshLambertMaterial({ color: pal.bag || 0x14b8a6 }));
+    box.scale.set(0.44, 0.42, 0.38);
+    box.position.set(0, 1.12, -0.30);
+    g.add(box);
+    for (const wz of [-0.45, 0.45]) {
+      const w = new THREE.Mesh(liteGeos.wheel, new THREE.MeshLambertMaterial({ color: 0x0f172a }));
+      w.rotation.z = Math.PI / 2;
+      w.position.set(0, 0.28, wz);
+      g.add(w);
+    }
+  } else if (key === 'dublin_shopper') {
+    const bag = new THREE.Mesh(liteGeos.box, new THREE.MeshLambertMaterial({ color: 0x92400e }));
+    bag.scale.set(0.22, 0.30, 0.14);
+    bag.position.set(0.32, 0.62, 0.05);
+    g.add(bag);
+  } else if (key === 'busker_musician') {
+    const gtr = new THREE.Mesh(liteGeos.box, new THREE.MeshLambertMaterial({ color: 0xb45309 }));
+    gtr.scale.set(0.18, 0.54, 0.12);
+    gtr.rotation.z = 0.5;
+    gtr.position.set(0.12, 0.92, 0.18);
+    g.add(gtr);
+  }
+
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function makeLiteProp(key, scale = 1.0) {
+  const g = new THREE.Group();
+  if (key === 'horse_carriage') {
+    const body = new THREE.Mesh(liteGeos.box, new THREE.MeshLambertMaterial({ color: 0x78350f }));
+    body.scale.set(1.75, 1.3, 2.2);
+    body.position.set(0, 1.1, -0.6);
+    g.add(body);
+    const horse = new THREE.Mesh(liteGeos.box, new THREE.MeshLambertMaterial({ color: 0x451a03 }));
+    horse.scale.set(0.7, 1.1, 1.5);
+    horse.position.set(0, 0.9, 1.2);
+    g.add(horse);
+  } else if (key === 'horse_poop') {
+    const mound = new THREE.Mesh(liteGeos.head, new THREE.MeshLambertMaterial({ color: 0x5c3818 }));
+    mound.scale.set(2.2, 1.1, 2.2);
+    mound.position.set(0, 0.16, 0);
+    g.add(mound);
+  } else if (key === 'seagull_eating' || key === 'seagull_fly') {
+    const body = new THREE.Mesh(liteGeos.box, new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+    body.scale.set(0.32, 0.24, 0.42);
+    body.position.y = key === 'seagull_fly' ? 0 : 0.22;
+    g.add(body);
+    const wings = new THREE.Mesh(liteGeos.box, new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
+    wings.scale.set(key === 'seagull_fly' ? 1.15 : 0.5, 0.06, 0.22);
+    wings.position.y = key === 'seagull_fly' ? 0.06 : 0.26;
+    g.add(wings);
+    const beak = new THREE.Mesh(liteGeos.box, new THREE.MeshLambertMaterial({ color: 0xf59e0b }));
+    beak.scale.set(0.09, 0.09, 0.16);
+    beak.position.set(0, key === 'seagull_fly' ? 0.02 : 0.26, 0.26);
+    g.add(beak);
+  } else if (key === 'street_sleeper') {
+    const bag = new THREE.Mesh(liteGeos.box, new THREE.MeshLambertMaterial({ color: 0x5b21b6 }));
+    bag.scale.set(0.65, 0.34, 1.55);
+    bag.position.y = 0.18;
+    g.add(bag);
+  }
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function makeLiteCollectible(kind) {
+  const g = new THREE.Group();
+  if (kind === 'pint') {
+    const glass = new THREE.Mesh(liteGeos.cyl, new THREE.MeshLambertMaterial({ color: 0x111111 }));
+    glass.scale.set(0.18, 0.42, 0.18);
+    g.add(glass);
+    const foam = new THREE.Mesh(liteGeos.cyl, new THREE.MeshLambertMaterial({ color: 0xfef3c7 }));
+    foam.scale.set(0.19, 0.12, 0.19);
+    foam.position.y = 0.24;
+    g.add(foam);
+  } else if (kind === 'spicebag') {
+    const bag = new THREE.Mesh(liteGeos.box, new THREE.MeshLambertMaterial({ color: 0xf97316 }));
+    bag.scale.set(0.42, 0.52, 0.28);
+    g.add(bag);
+  } else if (kind === 'megabomb') {
+    const orb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xff3b30 })
+    );
+    g.add(orb);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.46, 0.055, 8, 20),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    );
+    g.add(ring);
+  } else if (kind === 'magnet') {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.3, 0.085, 8, 18, Math.PI * 1.4),
+      new THREE.MeshBasicMaterial({ color: 0x06b6d4 })
+    );
+    ring.rotation.z = Math.PI * 0.8;
+    g.add(ring);
+    const cap = new THREE.Mesh(liteGeos.box, new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    cap.scale.set(0.18, 0.14, 0.14);
+    cap.position.set(0.24, -0.18, 0);
+    g.add(cap);
+  }
+  return g;
+}
 
 // ---------------------------------------------------------------------------
 // Signs
@@ -497,18 +950,18 @@ function buildRoad(diff, nor, rough) {
   roadTextures = [cDiff, cNor, cRough].filter(Boolean);
 
   const roadMat = new THREE.MeshPhysicalMaterial({
-    map: cDiff,
-    normalMap: cNor,
+    map: cDiff || (ULTRA_LITE ? makeLiteCobbleTex(3.6, length / 2.6) : null),
+    normalMap: ULTRA_LITE ? null : cNor,
     normalScale: new THREE.Vector2(1.45, 1.45),
-    roughnessMap: cRough,
-    roughness: 0.72,
+    roughnessMap: ULTRA_LITE ? null : cRough,
+    roughness: ULTRA_LITE ? 0.85 : 0.72,
     metalness: 0.04,
-    clearcoat: 0.34,
+    clearcoat: ULTRA_LITE ? 0 : 0.34,
     clearcoatRoughness: 0.22,
-    color: 0x7a808a,
-    envMapIntensity: 0.85
+    color: ULTRA_LITE ? 0x6b7280 : 0x7a808a,
+    envMapIntensity: ULTRA_LITE ? 0.2 : 0.85
   });
-  applyWetPuddleShader(roadMat);
+  if (!ULTRA_LITE) applyWetPuddleShader(roadMat);
 
   const road = new THREE.Mesh(new THREE.PlaneGeometry(STREET_HALF * 2 + 8, length), roadMat);
   road.rotation.x = -Math.PI / 2;
@@ -655,6 +1108,7 @@ function buildFestoonStrand(withBunting = false) {
   const curve = new THREE.CatmullRomCurve3(pts);
   const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.015, 5, false), festoonWireMat);
   g.add(wire);
+  const festoon = { group: g, buntMats: [], bulbMat: festoonBulbMat };
   const buntCols = [0x169b62, 0xffffff, 0xff883e]; // Irish tricolour festival pennants!
   for (let i = 1; i < count; i++) {
     const p = pts[i];
@@ -662,15 +1116,15 @@ function buildFestoonStrand(withBunting = false) {
     b.position.set(p.x, p.y - 0.06, p.z);
     g.add(b);
     if (withBunting && i % 2 === 0) {
-      const flag = new THREE.Mesh(
-        new THREE.ConeGeometry(0.16, 0.34, 3),
-        new THREE.MeshStandardMaterial({ color: buntCols[(i / 2) % 3], roughness: 0.72 })
-      );
+      const bm = new THREE.MeshStandardMaterial({ color: buntCols[(i / 2) % 3], roughness: 0.72 });
+      festoon.buntMats.push(bm);
+      const flag = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 3), bm);
       flag.rotation.z = Math.PI;
       flag.position.set(p.x, p.y - 0.24, p.z);
       g.add(flag);
     }
   }
+  themeArches.push(festoon);
   return g;
 }
 
@@ -758,7 +1212,10 @@ function buildFacadeSide(seg, side, entry, segIdx) {
         emissiveIntensity: 0.45,
         roughness: 0.78
       })
-      : new THREE.MeshStandardMaterial({ color: 0x5a3a30, roughness: 0.9 });
+      : new THREE.MeshLambertMaterial({
+        map: makeLiteFacadeTex(entry.f),
+        color: 0xffffff
+      });
     const facade = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
     facade.position.set(x, height / 2, 0);
     facade.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -828,19 +1285,17 @@ function buildStreetWorld() {
     streetSegments.push(seg);
   }
 
-  if (assets.spire) {
-    const spire = assets.spire.clone();
-    spire.position.set(0, 0, -230);
-    spire.scale.setScalar(1.9);
-    scene.add(spire);
-    // Circular Dublin granite plaza plinth & warm dusk uplight at The Spire base!
-    const plaza = new THREE.Mesh(
-      new THREE.CylinderGeometry(7.2, 7.6, 0.22, 24),
-      new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.55 })
-    );
-    plaza.position.set(0, 0.11, -230);
-    scene.add(plaza);
-  }
+  const spireObj = assets.spire ? assets.spire.clone() : makeLiteSpire();
+  spireObj.position.set(0, 0, -230);
+  if (assets.spire) spireObj.scale.setScalar(1.9);
+  scene.add(spireObj);
+  // Circular Dublin granite plaza plinth & warm dusk uplight at The Spire base!
+  const plaza = new THREE.Mesh(
+    new THREE.CylinderGeometry(7.2, 7.6, 0.22, 16),
+    new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.55 })
+  );
+  plaza.position.set(0, 0.11, -230);
+  scene.add(plaza);
 }
 
 const _tmpV = new THREE.Vector3();
@@ -873,9 +1328,9 @@ function updateLightPools() {
 }
 
 // ---------------------------------------------------------------------------
-// Rain streaks + puddle splash rings
-const RAIN_COUNT = LOW ? 80 : 120;
-const rainPositions = new Float32Array(RAIN_COUNT * 6);
+// Weather streaks (rain / snow / embers / confetti depending on Street Theme)
+const RAIN_COUNT = ULTRA_LITE ? 0 : (LOW ? 80 : 120);
+const rainPositions = new Float32Array(Math.max(1, RAIN_COUNT) * 6);
 for (let i = 0; i < RAIN_COUNT; i++) {
   const rx = (Math.random() - 0.5) * 16;
   const ry = Math.random() * 10;
@@ -889,9 +1344,10 @@ const rainLines = new THREE.LineSegments(
   new THREE.LineBasicMaterial({ color: 0xc8dcff, transparent: true, opacity: 0.22, fog: true })
 );
 rainLines.frustumCulled = false;
+rainLines.visible = RAIN_COUNT > 0;
 scene.add(rainLines);
 
-const SPLASH_COUNT = LOW ? 8 : 20;
+const SPLASH_COUNT = ULTRA_LITE ? 0 : (LOW ? 8 : 20);
 const splashGeo = new THREE.RingGeometry(0.05, 0.095, 16);
 const splashes = [];
 for (let i = 0; i < SPLASH_COUNT; i++) {
@@ -933,7 +1389,10 @@ function attachContactShadow(parent, rx = 0.44, rz = 0.44, opacity = 0.45, yOff 
 function cloneCast(key, scale = 1.0) {
   const src = assets.cast[key];
   const g = new THREE.Group();
-  if (!src) return g;
+  if (!src) {
+    g.add(makeLiteProp(key, scale));
+    return g;
+  }
   const model = src.clone(true);
   model.traverse((o) => {
     if (o.isMesh) {
@@ -950,9 +1409,9 @@ function cloneHuman(key, defaultClip = 'Walk', scale = 1.0, timeScale = 1.0) {
   const gltf = assets.humans[key];
   const g = new THREE.Group();
   if (!gltf) {
-    // Graceful fallback if a background-loaded human hasn't finished streaming yet
-    const fb = cloneCast(key, scale);
+    const fb = makeLiteHuman(key, scale);
     g.add(fb);
+    attachContactShadow(g, 0.4 * scale, 0.4 * scale, 0.4);
     return { root: g, mixer: null, actions: {}, play: () => {}, isSkinned: false };
   }
   const model = SkeletonUtils.clone(gltf.scene);
@@ -1013,7 +1472,10 @@ function cloneHuman(key, defaultClip = 'Walk', scale = 1.0, timeScale = 1.0) {
 function makeFlyingSeagull() {
   const src = assets.stork;
   const g = new THREE.Group();
-  if (!src) return { root: g, mixer: null };
+  if (!src) {
+    g.add(makeLiteProp('seagull_fly', 1.0));
+    return { root: g, mixer: null };
+  }
   const bird = SkeletonUtils.clone(src.scene);
   bird.traverse((o) => {
     if (o.isMesh) {
@@ -1177,11 +1639,38 @@ let shakeTime = 0;
 let hitStop = 0;
 let flashRed = 0;
 let combo = 1;
+let maxCombo = 1;
 let comboTimer = 0;
 let rushTimer = 0;
+let magnetTimer = 0;
+let nearMissStreak = 0;
+let blastRingTimer = 0;
 let punchesLanded = 0;
 let rollsGrabbed = 0;
 let punchAmmo = 0; // 2 punches per Guinness pint drunk (1st splits the G, 2nd finishes it!)
+
+// Mode & 10-Level Campaign State
+let gameMode = localStorage.getItem('hsd_game_mode') === 'levels' ? 'levels' : 'endless';
+let unlockedLevel = Math.max(1, Math.min(LEVELS.length, Number(localStorage.getItem('hsd_unlocked_level') || 1)));
+let levelStars = {};
+try { levelStars = JSON.parse(localStorage.getItem('hsd_level_stars') || '{}') || {}; } catch { levelStars = {}; }
+let selectedLevel = Math.min(unlockedLevel, LEVELS.length);
+let currentLevel = LEVELS[selectedLevel - 1];
+let finishArch = null;
+let finishArchSpawned = false;
+let levelCleared = false;
+let pausedForSettings = false;
+
+// 3D Shockwave Blast Ring (for Mega Craic Bomb!)
+const blastRingMat = new THREE.MeshBasicMaterial({
+  color: 0xfde047, transparent: true, opacity: 0, side: THREE.DoubleSide,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+const blastRing = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.35, 36), blastRingMat);
+blastRing.rotation.x = -Math.PI / 2;
+blastRing.position.set(0, 0.35, 0);
+blastRing.visible = false;
+scene.add(blastRing);
 
 function makePintSVG(isSplitG) {
   // Tulip Guinness pint icon: full stout + creamy head, OR "Split the G" half-drunk right across the middle of the G!
@@ -1256,6 +1745,7 @@ function addPopup(text, worldPos, color = '#fde047', big = false) {
 }
 function bumpCombo() {
   combo = Math.min(8, combo + 1);
+  if (combo > maxCombo) maxCombo = combo;
   comboTimer = 4.2;
 }
 function updateHUD() {
@@ -1266,7 +1756,29 @@ function updateHUD() {
   if (comboWell) comboWell.classList.toggle('active', combo > 1);
   heartsEl.textContent = '❤️'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, 3 - player.hp));
 
-  if (challengeTarget !== null && challengeHud) {
+  if (modeBadge && modeBadgeVal) {
+    if (gameMode === 'levels' && currentLevel) {
+      modeBadge.classList.remove('hidden');
+      modeBadgeVal.textContent = `L${currentLevel.id}`;
+    } else {
+      modeBadge.classList.add('hidden');
+    }
+  }
+
+  if (levelHud) {
+    if (gameMode === 'levels' && currentLevel) {
+      levelHud.classList.remove('hidden');
+      const th = STREET_THEMES[currentLevel.theme] || STREET_THEMES.default;
+      if (levelLabel) levelLabel.textContent = `L${currentLevel.id} ${th.emoji} ${currentLevel.name}`;
+      const rem = Math.max(0, Math.ceil(currentLevel.goal - distance));
+      if (levelRemain) levelRemain.textContent = rem > 0 ? `${rem} m left` : 'FINISH!';
+      if (levelFill) levelFill.style.width = `${Math.min(100, (distance / currentLevel.goal) * 100).toFixed(1)}%`;
+    } else {
+      levelHud.classList.add('hidden');
+    }
+  }
+
+  if (challengeTarget !== null && challengeHud && gameMode === 'endless') {
     const pct = Math.min(100, (distance / challengeTarget) * 100);
     if (challengeFill) challengeFill.style.width = `${pct.toFixed(1)}%`;
     if (curDist > challengeTarget) {
@@ -1296,6 +1808,65 @@ function updateHUD() {
   } else {
     rushWrap.classList.remove('active');
   }
+
+  if (magnetWrap && magnetFill) {
+    if (magnetTimer > 0) {
+      magnetWrap.classList.add('active');
+      magnetFill.style.width = `${Math.max(0, (magnetTimer / 8.0) * 100)}%`;
+    } else {
+      magnetWrap.classList.remove('active');
+    }
+  }
+}
+
+function renderLevelGrid() {
+  if (!levelGrid) return;
+  levelGrid.innerHTML = '';
+  LEVELS.forEach((lvl) => {
+    const locked = lvl.id > unlockedLevel;
+    const stars = levelStars[String(lvl.id)] || 0;
+    const th = STREET_THEMES[lvl.theme] || STREET_THEMES.default;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'level-cell' + (lvl.id === selectedLevel ? ' selected' : '') + (locked ? ' locked' : '');
+    btn.disabled = locked;
+    const starText = locked ? '🔒' : ('★'.repeat(stars) + '☆'.repeat(3 - stars));
+    btn.innerHTML = `<span class="lc-num">${lvl.id} ${th.emoji}</span><span class="lc-stars">${starText}</span>`;
+    btn.title = `Level ${lvl.id}: ${lvl.name} (${lvl.goal}m)`;
+    btn.addEventListener('click', () => {
+      if (locked) return;
+      pressFeedback(btn, 'tap', true);
+      selectedLevel = lvl.id;
+      currentLevel = lvl;
+      applyStreetTheme(lvl.theme);
+      renderLevelGrid();
+      updateHUD();
+    });
+    levelGrid.appendChild(btn);
+  });
+  const sel = LEVELS[selectedLevel - 1] || LEVELS[0];
+  const th = STREET_THEMES[sel.theme] || STREET_THEMES.default;
+  if (levelPreviewText) {
+    levelPreviewText.textContent = `L${sel.id}: ${th.emoji} ${sel.name} — ${sel.goal} m`;
+  }
+}
+
+function setGameMode(mode) {
+  gameMode = mode === 'levels' ? 'levels' : 'endless';
+  try { localStorage.setItem('hsd_game_mode', gameMode); } catch {}
+  if (modeEndlessBtn) modeEndlessBtn.classList.toggle('active', gameMode === 'endless');
+  if (modeLevelsBtn) modeLevelsBtn.classList.toggle('active', gameMode === 'levels');
+  if (levelSelectWrap) levelSelectWrap.classList.toggle('hidden', gameMode !== 'levels');
+  if (challengeHud) challengeHud.classList.toggle('hidden', gameMode !== 'endless' || challengeTarget === null);
+  if (menuChallengePill) menuChallengePill.classList.toggle('hidden', gameMode !== 'endless' || challengeTarget === null);
+  if (gameMode === 'levels') {
+    currentLevel = LEVELS[selectedLevel - 1] || LEVELS[0];
+    applyStreetTheme(currentLevel.theme);
+    renderLevelGrid();
+  } else {
+    applyStreetTheme('default');
+  }
+  updateHUD();
 }
 
 let shareStatusTimer = null;
@@ -1381,6 +1952,13 @@ function clearEntities() {
   for (const ob of obstacles) scene.remove(ob.group);
   for (const c of collectibles) scene.remove(c.mesh);
   for (const p of particles3D) scene.remove(p.mesh);
+  if (finishArch) {
+    scene.remove(finishArch);
+    finishArch = null;
+  }
+  finishArchSpawned = false;
+  blastRing.visible = false;
+  blastRingTimer = 0;
   obstacles = [];
   collectibles = [];
   particles3D = [];
@@ -1402,11 +1980,21 @@ function resetGame() {
   clearShareStatus();
   distance = 0;
   challengeBeaten = false;
-  worldSpeed = 3.4;
+  levelCleared = false;
+  currentLevel = LEVELS[selectedLevel - 1] || LEVELS[0];
+  if (gameMode === 'levels') {
+    worldSpeed = currentLevel.baseSpeed;
+    applyStreetTheme(currentLevel.theme);
+  } else {
+    worldSpeed = 3.4;
+    applyStreetTheme('default');
+  }
   waveCount = 1;
   spawnTimer = 1.2;
   shownIntros.clear();
-  unlockedTypes = new Set(['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse']);
+  unlockedTypes = gameMode === 'levels'
+    ? new Set(currentLevel.types)
+    : new Set(['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse']);
   pendingShowcase = null;
   bannerTimer = 0;
   if (encBanner) encBanner.classList.remove('visible');
@@ -1414,8 +2002,11 @@ function resetGame() {
   hitStop = 0;
   flashRed = 0;
   combo = 1;
+  maxCombo = 1;
   comboTimer = 0;
   rushTimer = 0;
+  magnetTimer = 0;
+  nearMissStreak = 0;
   punchesLanded = 0;
   rollsGrabbed = 0;
   punchAmmo = 0;
@@ -1435,12 +2026,12 @@ function resetGame() {
 
   prepopulateInitialCrowd();
 
-  overlay.classList.remove('is-menu', 'is-paused', 'is-gameover');
+  overlay.classList.remove('is-menu', 'is-paused', 'is-gameover', 'is-levelclear');
   overlay.classList.add('hidden');
   updateHUD();
 
-  // Start with the iconic Dublin Luas drop-off intro cutscene on the perpendicular cross-street!
-  if (luasMesh) {
+  // Start with the iconic Dublin Luas drop-off intro cutscene only when full GLB Luas is loaded (and Endless / L1)
+  if (luasMesh && !ULTRA_LITE && (gameMode === 'endless' || currentLevel.id === 1)) {
     state = 'intro';
     introTime = 0;
     introBell1 = false;
@@ -1449,14 +2040,91 @@ function resetGame() {
     luasMesh.visible = true;
     // Luas runs on the perpendicular tracks at z = +3.4 (between camera and player at z = 0!)
     luasMesh.position.set(34, 0, 3.4);
-    Audio.sfxLuasBell();
   } else {
     state = 'playing';
     playerGroup.visible = true;
-    checkProgressiveUnlocks();
+    if (gameMode === 'endless') checkProgressiveUnlocks();
     Audio.sfxStart();
     Audio.startMusic();
   }
+}
+
+function makeFinishArch(zPos) {
+  const g = new THREE.Group();
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.6 });
+  for (const sx of [-4.6, 4.6]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.2, 0.35), postMat);
+    post.position.set(sx, 2.6, 0);
+    g.add(post);
+  }
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 96;
+  const ctx = c.getContext('2d');
+  for (let x = 0; x < 16; x++) {
+    for (let y = 0; y < 3; y++) {
+      ctx.fillStyle = (x + y) % 2 === 0 ? '#111827' : '#ffffff';
+      ctx.fillRect(x * 32, y * 32, 32, 32);
+    }
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.65)';
+  ctx.fillRect(116, 18, 280, 60);
+  ctx.fillStyle = '#fde047';
+  ctx.font = 'bold 38px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🏁 FINISH', 256, 60);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const banner = new THREE.Mesh(
+    new THREE.BoxGeometry(9.6, 1.35, 0.25),
+    new THREE.MeshBasicMaterial({ map: tex })
+  );
+  banner.position.set(0, 4.6, 0);
+  g.add(banner);
+  g.position.set(0, 0, zPos);
+  return g;
+}
+
+function triggerLevelClear() {
+  if (levelCleared) return;
+  levelCleared = true;
+  state = 'levelclear';
+  Audio.stopMusic();
+  Audio.sfxLevelClear();
+  triggerHaptic('celebrate');
+
+  const stars = Math.max(1, Math.min(3, player.hp));
+  const key = String(currentLevel.id);
+  const prev = levelStars[key] || 0;
+  if (stars > prev) {
+    levelStars[key] = stars;
+    try { localStorage.setItem('hsd_level_stars', JSON.stringify(levelStars)); } catch {}
+  }
+  if (currentLevel.id >= unlockedLevel && currentLevel.id < LEVELS.length) {
+    unlockedLevel = currentLevel.id + 1;
+    try { localStorage.setItem('hsd_unlocked_level', String(unlockedLevel)); } catch {}
+  }
+
+  for (let i = 0; i < 3; i++) {
+    spawn3DParticles(new THREE.Vector3((i - 1) * 1.6, 2.2, -1), 16, [0xfde047, 0x22c55e, 0x38bdf8][i]);
+  }
+
+  const th = STREET_THEMES[currentLevel.theme] || STREET_THEMES.default;
+  const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+  overlayTitle.textContent = `LEVEL ${currentLevel.id} CLEAR!`;
+  goStats.innerHTML = `
+    <div class="go-pill"><strong>${starStr}</strong><span>Stars</span></div>
+    <div class="go-pill"><strong>x${maxCombo}</strong><span>Max Combo</span></div>
+    <div class="go-pill go-verdict won">${th.emoji} ${currentLevel.name} Complete!</div>`;
+
+  const hasNext = currentLevel.id < LEVELS.length;
+  if (nextLevelBtn) {
+    nextLevelBtn.style.display = hasNext ? 'inline-flex' : 'none';
+    nextLevelBtn.textContent = hasNext ? `Level ${currentLevel.id + 1} →` : 'All Clear!';
+  }
+  startBtn.textContent = 'Replay';
+  overlay.classList.remove('is-menu', 'is-paused', 'is-gameover', 'hidden');
+  overlay.classList.add('is-levelclear');
+  renderLevelGrid();
 }
 
 function triggerGameOver() {
@@ -1465,7 +2133,14 @@ function triggerGameOver() {
   lastRunScore = Math.floor(distance);
   clearShareStatus();
 
-  if (challengeTarget !== null) {
+  if (gameMode === 'levels' && currentLevel) {
+    const th = STREET_THEMES[currentLevel.theme] || STREET_THEMES.default;
+    const rem = Math.max(0, Math.ceil(currentLevel.goal - distance));
+    goStats.innerHTML = `
+      <div class="go-pill"><strong>L${currentLevel.id}</strong><span>${th.emoji} ${currentLevel.name}</span></div>
+      <div class="go-pill"><strong>${rem} m</strong><span>To Finish</span></div>
+      <div class="go-pill go-verdict">So close! Give it another dash!</div>`;
+  } else if (challengeTarget !== null) {
     const diff = lastRunScore - challengeTarget;
     const won = diff > 0;
     const verdict = won
@@ -1484,7 +2159,7 @@ function triggerGameOver() {
   }
 
   startBtn.textContent = 'Play Again';
-  overlay.classList.remove('is-menu', 'is-paused', 'hidden');
+  overlay.classList.remove('is-menu', 'is-paused', 'is-levelclear', 'hidden');
   overlay.classList.add('is-gameover');
 }
 
@@ -1620,6 +2295,7 @@ function addObstacleAt(typeId, laneVal, zPos, occupiedLanes = null, canShift = f
     vy: 0,
     vz: 0,
     hit: false,
+    nearMissed: false,
     soundPlayed: false,
     shiftDir,
     shifted: false,
@@ -1627,19 +2303,57 @@ function addObstacleAt(typeId, laneVal, zPos, occupiedLanes = null, canShift = f
   });
 }
 
+function triggerMegaBlast() {
+  let cleared = 0;
+  for (const ob of obstacles) {
+    if (ob.knocked || ob.z < -52 || ob.z > 4) continue;
+    ob.knocked = true;
+    ob.hit = true;
+    const side = ob.lane >= player.lane ? 1 : -1;
+    ob.vx = side * (7 + Math.random() * 4);
+    ob.vy = 8.5 + Math.random() * 4;
+    ob.vz = -10 - Math.random() * 4;
+    spawn3DParticles(new THREE.Vector3(ob.group.position.x, 1.1, ob.z), 8, 0xfde047);
+    cleared++;
+  }
+  if (cleared > 0) {
+    combo = Math.min(8, combo + Math.min(4, cleared));
+    if (combo > maxCombo) maxCombo = combo;
+    comboTimer = 5.0;
+    punchesLanded += cleared;
+    distance += cleared * 12;
+  }
+  hitStop = 0.11;
+  shakeTime = 0.42;
+  blastRing.visible = true;
+  blastRing.position.set(player.x, 0.35, 0);
+  blastRing.scale.setScalar(0.5);
+  blastRingMat.opacity = 1.0;
+  blastRingTimer = 0.55;
+  Audio.sfxMegaBomb();
+  triggerHaptic('celebrate');
+  addPopup(cleared > 0 ? `💥 MEGA CRAIC BLAST! x${cleared}` : '💥 BOOM!', new THREE.Vector3(player.x, 2.2, -0.5), '#fde047', true);
+}
+
 function spawnWave(zOverride = SPAWN_Z, forcedOpenLane = null, forcePint = false) {
-  // Crowded slower Tetris density: 2-3 lanes early, 3-4 lanes mid/late (always >= 1 open gap!)
-  waveCount = 1 + Math.floor(distance / 75);
+  // Crowded slower Tetris density (scaled by Level Campaign when active!)
+  waveCount = gameMode === 'levels' && currentLevel ? currentLevel.id : (1 + Math.floor(distance / 75));
   let targetFill = 2;
-  if (distance < 70) targetFill = Math.random() < 0.45 ? 2 : 3;
-  else if (distance < 180) targetFill = Math.random() < 0.35 ? 3 : 4;
-  else targetFill = 4;
+  let moverChance = Math.min(0.62, 0.08 + distance / 750);
+  if (gameMode === 'levels' && currentLevel) {
+    const [fMin, fMax] = currentLevel.fill;
+    targetFill = fMin + Math.floor(Math.random() * (fMax - fMin + 1));
+    moverChance = currentLevel.mover;
+  } else {
+    if (distance < 70) targetFill = Math.random() < 0.45 ? 2 : 3;
+    else if (distance < 180) targetFill = Math.random() < 0.35 ? 3 : 4;
+    else targetFill = 4;
+  }
 
   // Always reserve at least 1 completely open gap lane
   const openLane = forcedOpenLane !== null ? forcedOpenLane : ALL_LANES[Math.floor(Math.random() * ALL_LANES.length)];
   const freeLanes = ALL_LANES.filter((l) => l !== openLane);
 
-  const moverChance = Math.min(0.62, 0.08 + distance / 750);
   const used = new Set();
 
   // If a brand-new encounter just unlocked, showcase it first in this wave!
@@ -1709,17 +2423,37 @@ function spawnWave(zOverride = SPAWN_Z, forcedOpenLane = null, forcePint = false
     used.add(lane);
   }
 
-  // Spawn a Pint of Guinness or Spice Bag inside the open Tetris gap (rarer & fuels 2 punches!)
-  if (forcePint || Math.random() < 0.28) {
-    const kind = (!forcePint && Math.random() < 0.12) ? 'spicebag' : 'pint';
-    const src = kind === 'spicebag' ? assets.spiceBag : assets.guinnessPint;
-    const holder = new THREE.Group();
-    if (src) {
-      const m = src.clone();
-      m.scale.setScalar(kind === 'spicebag' ? 0.9 : 1.35);
-      holder.add(m);
+  // Spawn a Pint of Guinness, Spice Bag, Shockwave Bomb, or Pint Magnet inside the open Tetris gap!
+  const dropChance = gameMode === 'levels' ? 0.38 : 0.28;
+  if (forcePint || Math.random() < dropChance) {
+    let kind = 'pint';
+    if (!forcePint) {
+      const r = Math.random();
+      if (gameMode === 'levels') {
+        if (r < 0.14) kind = 'megabomb';
+        else if (r < 0.28) kind = 'magnet';
+        else if (r < 0.42) kind = 'spicebag';
+      } else {
+        if (r < 0.05) kind = 'megabomb';
+        else if (r < 0.11) kind = 'magnet';
+        else if (r < 0.20) kind = 'spicebag';
+      }
     }
-    holder.add(makeGlowSprite(kind === 'spicebag' ? 0xff7a1a : 0xfbbf24, 1.35));
+    const holder = new THREE.Group();
+    if (kind === 'megabomb' || kind === 'magnet') {
+      holder.add(makeLiteCollectible(kind));
+      holder.add(makeGlowSprite(kind === 'megabomb' ? 0xff453a : 0x22d3ee, 1.65));
+    } else {
+      const src = kind === 'spicebag' ? assets.spiceBag : assets.guinnessPint;
+      if (src) {
+        const m = src.clone();
+        m.scale.setScalar(kind === 'spicebag' ? 0.9 : 1.35);
+        holder.add(m);
+      } else {
+        holder.add(makeLiteCollectible(kind));
+      }
+      holder.add(makeGlowSprite(kind === 'spicebag' ? 0xff7a1a : 0xfbbf24, 1.35));
+    }
     holder.position.set(openLane * LANE_W, 0.95, zOverride);
     scene.add(holder);
     collectibles.push({ mesh: holder, lane: openLane, z: zOverride, kind, collected: false });
@@ -1740,7 +2474,6 @@ function checkPunchHits(fromRush) {
       if (fromRush || ob.type.kind === 'punchable' || ob.type.id === 'seagull_fly' || ob.type.id === 'seagull_eating') {
         ob.knocked = true;
         knock(ob, ob.lane >= player.lane ? 1 : -1);
-        if (ob.type.id.startsWith('seagull')) Audio.sfxSeagull();
         onPunchLanded(15, fromRush, ob.type.id.startsWith('seagull') ? 0xffffff : 0xffe27a);
       }
     }
@@ -1765,6 +2498,7 @@ function damagePlayer() {
   player.hp -= 1;
   player.invulnTimer = 1.2;
   combo = 1;
+  nearMissStreak = 0;
   shakeTime = 0.28;
   flashRed = 0.7;
   addPopup(HIT_QUIPS[Math.floor(Math.random() * HIT_QUIPS.length)], new THREE.Vector3(player.x, 2.0, 0), '#ff6b6b', true);
@@ -1798,21 +2532,31 @@ function update(dt) {
   roadUniforms.uTime.value = time;
 
   const runDz = state === 'playing' ? worldSpeed * (rushTimer > 0 ? 1.45 : 1) * dt : 0;
-  const rp = rainGeo.attributes.position.array;
-  for (let i = 0; i < RAIN_COUNT; i++) {
-    const o = i * 6;
-    rp[o + 1] -= 13 * dt;
-    rp[o + 4] -= 13 * dt;
-    rp[o + 2] += runDz;
-    rp[o + 5] += runDz;
-    if (rp[o + 1] < 0 || rp[o + 2] > 6) {
-      const nx = player.x + (Math.random() - 0.5) * 16;
-      const ny = 7 + Math.random() * 4;
-      const nz = rp[o + 2] > 6 ? rp[o + 2] - 60 : rp[o + 2];
-      rp.set([nx, ny, nz, nx - 0.03, ny - 0.42, nz + 0.12], o);
+  if (RAIN_COUNT > 0 && rainLines.visible) {
+    const rp = rainGeo.attributes.position.array;
+    const isSnow = weatherMode === 'snow';
+    const isFloat = weatherMode === 'sparks' || weatherMode === 'confetti';
+    const fallRate = isSnow ? 2.1 : (isFloat ? 1.8 : 13.0);
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      const o = i * 6;
+      const sway = isSnow ? Math.sin(time * 2.0 + i) * 0.9 * dt : (isFloat ? Math.cos(time * 3.0 + i) * 1.4 * dt : 0);
+      rp[o] += sway;
+      rp[o + 3] += sway;
+      rp[o + 1] -= fallRate * dt;
+      rp[o + 4] -= fallRate * dt;
+      rp[o + 2] += runDz;
+      rp[o + 5] += runDz;
+      if (rp[o + 1] < 0 || rp[o + 2] > 6) {
+        const nx = player.x + (Math.random() - 0.5) * 16;
+        const ny = 7 + Math.random() * 4;
+        const nz = rp[o + 2] > 6 ? rp[o + 2] - 60 : rp[o + 2];
+        const lenY = isSnow || isFloat ? 0.14 : 0.42;
+        const lenZ = isSnow || isFloat ? 0.04 : 0.12;
+        rp.set([nx, ny, nz, nx - (isSnow || isFloat ? 0.04 : 0.03), ny - lenY, nz + lenZ], o);
+      }
     }
+    rainGeo.attributes.position.needsUpdate = true;
   }
-  rainGeo.attributes.position.needsUpdate = true;
 
   for (const sp of splashes) {
     sp.life += dt * sp.speed;
@@ -1859,7 +2603,6 @@ function update(dt) {
       luasMesh.position.x = 0;
       if (!introBell1 && introTime > 2.18) {
         introBell1 = true;
-        Audio.sfxLuasBell();
       }
       if (introTime > 2.4) {
         playerGroup.visible = true;
@@ -1875,7 +2618,6 @@ function update(dt) {
       // REVEALING the player on the far side while the camera smoothly zooms into Henry Street chase view!
       if (!introBell2) {
         introBell2 = true;
-        Audio.sfxLuasBell();
       }
       const t = (introTime - 3.0) / 1.9;
       const easeIn = t * t * t;
@@ -1906,7 +2648,7 @@ function update(dt) {
     return;
   }
 
-  if (state === 'paused' || state === 'gameover') return;
+  if (state === 'paused' || state === 'gameover' || state === 'levelclear') return;
 
   if (state !== 'playing') {
     if (crossStreetGroup) {
@@ -1937,19 +2679,36 @@ function update(dt) {
   }
 
   const rushMult = rushTimer > 0 ? 1.42 : 1.0;
-  worldSpeed = Math.min(MAX_SPEED, worldSpeed + dt * 0.032); // Slower, crowded street pace
+  const maxSpd = gameMode === 'levels' && currentLevel ? currentLevel.maxSpeed : MAX_SPEED;
+  worldSpeed = Math.min(maxSpd, worldSpeed + dt * 0.032); // Slower, crowded street pace
   const activeSpeed = worldSpeed * rushMult;
   const dz = activeSpeed * dt;
   distance += dz;
 
-  // Progressive discovery banner timer & unlocks
+  // Level Finish Arch & Level Clear check
+  if (gameMode === 'levels' && currentLevel && !levelCleared) {
+    if (!finishArchSpawned && distance >= currentLevel.goal - 32) {
+      finishArchSpawned = true;
+      finishArch = makeFinishArch(-32);
+      scene.add(finishArch);
+    }
+    if (finishArch) {
+      finishArch.position.z = distance - currentLevel.goal;
+    }
+    if (distance >= currentLevel.goal) {
+      triggerLevelClear();
+      return;
+    }
+  }
+
+  // Progressive discovery banner timer & unlocks (Endless mode)
   if (bannerTimer > 0) {
     bannerTimer -= dt;
     if (bannerTimer <= 0 && encBanner) encBanner.classList.remove('visible');
   }
-  checkProgressiveUnlocks();
+  if (gameMode === 'endless') checkProgressiveUnlocks();
 
-  if (Math.floor(distance) > bestScore) {
+  if (gameMode === 'endless' && Math.floor(distance) > bestScore) {
     bestScore = Math.floor(distance);
     localStorage.setItem('hsd_best_v5', String(bestScore));
   }
@@ -1985,6 +2744,14 @@ function update(dt) {
   shakeTime = Math.max(0, shakeTime - dt);
   flashRed = Math.max(0, flashRed - dt * 2.2);
   rushTimer = Math.max(0, rushTimer - dt);
+  magnetTimer = Math.max(0, magnetTimer - dt);
+  if (blastRingTimer > 0) {
+    blastRingTimer -= dt;
+    const p = 1 - Math.max(0, blastRingTimer / 0.55);
+    blastRing.scale.setScalar(0.5 + p * 22);
+    blastRingMat.opacity = Math.max(0, (1 - p) * 0.9);
+    if (blastRingTimer <= 0) blastRing.visible = false;
+  }
   if (comboTimer > 0) {
     comboTimer -= dt;
     if (comboTimer <= 0) combo = 1;
@@ -2097,12 +2864,15 @@ function update(dt) {
       }
     }
 
-    if (!ob.soundPlayed && ob.z > -26) {
-      ob.soundPlayed = true;
-      if (ob.type.id.startsWith('seagull')) Audio.sfxSeagull();
-      else if (ob.type.id === 'busker_musician') Audio.sfxGuitar();
-      else if (ob.type.id === 'horse_carriage') Audio.sfxHorse();
-      else if (ob.type.id === 'delivery_ebike') Audio.sfxBikeBell();
+    // Near-miss streak bonus ("Close Shave!") when dodging right beside an obstacle
+    if (!ob.hit && !ob.knocked && !ob.nearMissed && ob.z > 0.85 && Math.abs(ob.lane - player.lane) < 1.35) {
+      ob.nearMissed = true;
+      nearMissStreak++;
+      bumpCombo();
+      distance += 5 * combo;
+      if (rushTimer > 0) rushTimer = Math.min(4.5, rushTimer + 0.15);
+      Audio.sfxNearMiss(nearMissStreak);
+      addPopup(nearMissStreak >= 3 ? `⚡ CLOSE SHAVE x${nearMissStreak}!` : '⚡ CLOSE SHAVE!', new THREE.Vector3(player.x, 2.05, 0), '#67e8f9', nearMissStreak >= 3);
     }
 
     if (player.punchTimer > 0.08 && Math.abs(ob.lane - player.lane) < 0.68 && ob.z > -4.2 && ob.z < 1.0) {
@@ -2134,18 +2904,30 @@ function update(dt) {
     return true;
   });
 
-  // Collectibles
+  // Collectibles (with Pint Magnet pull!)
   for (const c of collectibles) {
     c.z += dz;
+    if (!c.collected && magnetTimer > 0 && c.z > -22 && c.z < 1.8) {
+      c.lane += (player.lane - c.lane) * Math.min(1, dt * 8.5);
+      c.mesh.position.x = c.lane * LANE_W;
+    }
     c.mesh.position.z = c.z;
     c.mesh.rotation.y += dt * 2.5;
     c.mesh.position.y = 1.05 + Math.sin(time * 4 + c.z) * 0.12;
-    if (!c.collected && c.z > -1.0 && c.z < 1.0 && Math.abs(c.lane - player.lane) < 0.62) {
+    if (!c.collected && c.z > -1.0 && c.z < 1.0 && Math.abs(c.lane - player.lane) < (magnetTimer > 0 ? 0.95 : 0.62)) {
       c.collected = true;
       scene.remove(c.mesh);
       bumpCombo();
       const wp = new THREE.Vector3(player.x, 1.9, 0);
-      if (c.kind === 'spicebag') {
+      if (c.kind === 'megabomb') {
+        triggerMegaBlast();
+      } else if (c.kind === 'magnet') {
+        magnetTimer = 8.0;
+        distance += 20 * combo;
+        spawn3DParticles(wp, 16, 0x22d3ee);
+        addPopup('🧲 PINT MAGNET!', wp, '#67e8f9', true);
+        Audio.sfxMagnet();
+      } else if (c.kind === 'spicebag') {
         rushTimer = 4.5;
         distance += 40 * combo;
         spawn3DParticles(wp, 18, 0xff7a1a);
@@ -2278,7 +3060,7 @@ function togglePause() {
     Audio.stopMusic();
     overlayTitle.textContent = 'PAUSED';
     startBtn.textContent = 'Resume';
-    overlay.classList.remove('is-menu', 'is-gameover', 'hidden');
+    overlay.classList.remove('is-menu', 'is-gameover', 'is-levelclear', 'hidden');
     overlay.classList.add('is-paused');
   } else if (state === 'paused') {
     state = 'playing';
@@ -2293,19 +3075,102 @@ startBtn.addEventListener('click', () => {
   if (state === 'paused') togglePause();
   else resetGame();
 });
+if (nextLevelBtn) {
+  nextLevelBtn.addEventListener('click', () => {
+    pressFeedback(nextLevelBtn, 'tap', true);
+    if (selectedLevel < LEVELS.length) {
+      selectedLevel = Math.min(LEVELS.length, currentLevel.id + 1);
+      currentLevel = LEVELS[selectedLevel - 1];
+    }
+    resetGame();
+  });
+}
+if (modeEndlessBtn) {
+  modeEndlessBtn.addEventListener('click', () => {
+    pressFeedback(modeEndlessBtn, 'tap', true);
+    setGameMode('endless');
+  });
+}
+if (modeLevelsBtn) {
+  modeLevelsBtn.addEventListener('click', () => {
+    pressFeedback(modeLevelsBtn, 'tap', true);
+    setGameMode('levels');
+  });
+}
 if (shareBtn) {
   shareBtn.addEventListener('click', () => {
     pressFeedback(shareBtn, 'tap', true);
     shareScore();
   });
 }
+
+function openSettings() {
+  if (!settingsModal) return;
+  if (ultraLiteToggle) ultraLiteToggle.checked = ULTRA_LITE;
+  if (musicToggle) musicToggle.checked = !Audio.isMuted();
+  if (sfxToggle) sfxToggle.checked = !Audio.isSfxMuted();
+  if (state === 'playing') {
+    pausedForSettings = true;
+    togglePause();
+  }
+  settingsModal.classList.remove('hidden');
+}
+
+function closeSettings(applyChanges = true) {
+  if (!settingsModal) return;
+  settingsModal.classList.add('hidden');
+  if (applyChanges) {
+    if (musicToggle) {
+      const mMuted = !musicToggle.checked;
+      Audio.setMuted(mMuted);
+      muteBtn.textContent = mMuted ? '🔇' : '🔊';
+    }
+    if (sfxToggle) {
+      Audio.setSfxMuted(!sfxToggle.checked);
+    }
+    if (ultraLiteToggle) {
+      const wantLite = !!ultraLiteToggle.checked;
+      if (wantLite !== ULTRA_LITE) {
+        try { localStorage.setItem('hsd_ultra_lite', wantLite ? '1' : '0'); } catch {}
+        const u = new URL(location.href);
+        if (wantLite) u.searchParams.set('lite', '1');
+        else u.searchParams.delete('lite');
+        location.href = u.toString();
+        return;
+      }
+    }
+  }
+  if (pausedForSettings && state === 'paused') {
+    pausedForSettings = false;
+    togglePause();
+  }
+}
+
+if (settingsBtn) {
+  settingsBtn.addEventListener('click', () => {
+    pressFeedback(settingsBtn, 'tap', true);
+    openSettings();
+  });
+}
+if (settingsXBtn) {
+  settingsXBtn.addEventListener('click', () => {
+    pressFeedback(settingsXBtn, 'tap', true);
+    closeSettings(false);
+  });
+}
+if (settingsCloseBtn) {
+  settingsCloseBtn.addEventListener('click', () => {
+    pressFeedback(settingsCloseBtn, 'tap', true);
+    closeSettings(true);
+  });
+}
+
+muteBtn.textContent = Audio.isMuted() ? '🔇' : '🔊';
 muteBtn.addEventListener('click', () => {
-  const wasMuted = Audio.isMuted();
-  if (!wasMuted) Audio.sfxButton();
   const nowMuted = Audio.toggleMute();
   muteBtn.textContent = nowMuted ? '🔇' : '🔊';
-  if (!nowMuted) Audio.sfxButton();
-  pressFeedback(muteBtn, 'tap', false);
+  if (musicToggle) musicToggle.checked = !nowMuted;
+  pressFeedback(muteBtn, 'tap', !nowMuted);
 });
 pauseBtn.addEventListener('click', () => {
   pressFeedback(pauseBtn, 'tap', true);
@@ -2362,26 +3227,36 @@ async function preloadRemainingHumans() {
 
 async function boot() {
   const facadeKeys = Object.keys(FACADES);
-  const baseResults = await Promise.all([
-    Promise.resolve(null), // Lightweight mode: skip 6MB HDRI, use sky + directional/hemi lights
-    loadTex('assets/textures/dublin_cloudy_sky.jpg'),
-    loadTex('assets/textures/paving/diff.jpg'),
-    loadTex('assets/textures/paving/nor.jpg', false),
-    loadTex('assets/textures/paving/rough.jpg', false),
-    loadGLTF('assets/characters/Stork.glb'),
-    loadGLTF('assets/models/dublin_lamp.glb'),
-    loadGLTF('assets/models/spire.glb'),
-    loadGLTF('assets/models/guinness_pint.glb'),
-    loadGLTF('assets/models/spice_bag.glb'),
-    loadGLTF('assets/models/luas_tram.glb'),
-    loadGLTF('assets/models/oconnell_intersection.glb'),
-    loadGLTF('assets/models/market_stall.glb'),
-    loadGLTF('assets/models/arnotts_xmas_sign.glb'),
-    ...facadeKeys.map((k) => loadTex(FACADES[k].file)),
-    ...facadeKeys.map((k) => loadGLTF(`assets/models/facade_3d_${k}.glb`)),
-    ...PROP_CAST_KEYS.map((k) => loadGLTF(`assets/cast/${k}.glb`)),
-    ...INITIAL_HUMAN_KEYS.map((k) => loadGLTF(`assets/humans/${k}.glb?v=walk3`))
-  ]);
+  const skip = () => Promise.resolve(null);
+  const baseResults = ULTRA_LITE
+    ? await Promise.all([
+      skip(), skip(), skip(), skip(), skip(),
+      skip(), skip(), skip(), skip(), skip(), skip(), skip(), skip(), skip(),
+      ...facadeKeys.map(skip),
+      ...facadeKeys.map(skip),
+      ...PROP_CAST_KEYS.map(skip),
+      ...INITIAL_HUMAN_KEYS.map(skip)
+    ])
+    : await Promise.all([
+      Promise.resolve(null), // Lightweight mode: skip 6MB HDRI, use sky + directional/hemi lights
+      loadTex('assets/textures/dublin_cloudy_sky.jpg'),
+      loadTex('assets/textures/paving/diff.jpg'),
+      loadTex('assets/textures/paving/nor.jpg', false),
+      loadTex('assets/textures/paving/rough.jpg', false),
+      loadGLTF('assets/characters/Stork.glb'),
+      loadGLTF('assets/models/dublin_lamp.glb'),
+      loadGLTF('assets/models/spire.glb'),
+      loadGLTF('assets/models/guinness_pint.glb'),
+      loadGLTF('assets/models/spice_bag.glb'),
+      loadGLTF('assets/models/luas_tram.glb'),
+      loadGLTF('assets/models/oconnell_intersection.glb'),
+      loadGLTF('assets/models/market_stall.glb'),
+      loadGLTF('assets/models/arnotts_xmas_sign.glb'),
+      ...facadeKeys.map((k) => loadTex(FACADES[k].file)),
+      ...facadeKeys.map((k) => loadGLTF(`assets/models/facade_3d_${k}.glb`)),
+      ...PROP_CAST_KEYS.map((k) => loadGLTF(`assets/cast/${k}.glb`)),
+      ...INITIAL_HUMAN_KEYS.map((k) => loadGLTF(`assets/humans/${k}.glb?v=walk3`))
+    ]);
 
   let idx = 0;
   const hdr = baseResults[idx++];
@@ -2414,6 +3289,7 @@ async function boot() {
   }
   if (cloudySky) {
     cloudySky.mapping = THREE.EquirectangularReflectionMapping;
+    baseSkyTex = cloudySky;
     scene.background = cloudySky;
     scene.backgroundBlurriness = 0.0;
     scene.backgroundIntensity = 1.15;
@@ -2489,18 +3365,19 @@ async function boot() {
 
   buildRoad(diff, nor, rough);
   buildStreetWorld();
-  spawnCrowd();
+  if (!ULTRA_LITE) spawnCrowd();
 
   // Player faces DOWN Henry Street (away from camera) with skeletal Run/Jump/Duck/Punch/Idle!
   playerRig = cloneHuman('player_dublin', 'Idle', 1.0, 1.0);
   playerRig.root.rotation.y = Math.PI;
   playerGroup.add(playerRig.root);
 
+  setGameMode(gameMode);
   ready = true;
   startBtn.disabled = false;
   startBtn.textContent = 'Play';
   updateHUD();
-  preloadRemainingHumans();
+  if (!ULTRA_LITE) preloadRemainingHumans();
   if (params.has('autostart')) resetGame();
 }
 boot();

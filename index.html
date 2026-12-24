@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=gpo9" />
+  <link rel="stylesheet" href="styles.css?v=gpo18" />
   <script type="importmap">
     {
       "imports": {
@@ -35,11 +35,26 @@
         <div class="status-well compact-well combo-well" id="comboWell">
           <span class="stat-value combo" id="comboVal">x1</span>
         </div>
+        <div class="status-well compact-well hidden" id="modeBadge">
+          <span class="stat-value" id="modeBadgeVal">LVL 1</span>
+        </div>
+        <div class="status-well compact-well lite-pill hidden" id="liteBadge">
+          <span class="stat-value">⚡ LITE</span>
+        </div>
       </div>
 
       <div class="distance-monitor" id="distanceMonitor" aria-live="off">
         <div class="dist-main">
           <span class="dist-value" id="scoreVal">0 m</span>
+        </div>
+        <div class="level-hud hidden" id="levelHud">
+          <div class="level-row">
+            <span class="level-label" id="levelLabel">L1 ☀️ Sunny Morning</span>
+            <span class="level-remain" id="levelRemain">140 m left</span>
+          </div>
+          <div class="level-track">
+            <div class="level-fill" id="levelFill"></div>
+          </div>
         </div>
         <div class="challenge-hud hidden" id="challengeHud">
           <div class="challenge-row">
@@ -53,6 +68,7 @@
       </div>
 
       <div class="hud-side status-actions">
+        <button type="button" class="win-btn icon-btn" id="settingsBtn" aria-label="Settings" title="Settings">⚙️</button>
         <button type="button" class="win-btn icon-btn" id="muteBtn" aria-label="Toggle music" title="Toggle music">🔊</button>
         <button type="button" class="win-btn icon-btn" id="pauseBtn" aria-label="Pause" title="Pause (P)">⏸️</button>
       </div>
@@ -70,26 +86,81 @@
       </div>
     </div>
 
-    <!-- Spice Bag Rush Meter -->
-    <div class="rush-bar-wrap" id="rushWrap">
-      <span class="rush-label">🔥 Spice Bag Rush</span>
-      <div class="rush-track">
-        <div class="rush-fill" id="rushFill"></div>
+    <!-- Active Power-Up Meters -->
+    <div class="powerup-stack">
+      <div class="rush-bar-wrap" id="rushWrap">
+        <span class="rush-label">🔥 Spice Bag Rush</span>
+        <div class="rush-track">
+          <div class="rush-fill" id="rushFill"></div>
+        </div>
+      </div>
+      <div class="magnet-bar-wrap" id="magnetWrap">
+        <span class="magnet-label">🧲 Pint Magnet</span>
+        <div class="rush-track">
+          <div class="magnet-fill" id="magnetFill"></div>
+        </div>
       </div>
     </div>
 
-    <!-- Clutter-free Start (Top Play button) / Pause / Game Over Overlay -->
+    <!-- Clutter-free Start (Top Play + Mode Picker) / Pause / Game Over / Level Clear Overlay -->
     <div class="overlay is-menu" id="overlay">
       <div class="win-dialog">
         <div class="win-dialog-body">
           <div class="challenge-banner hidden" id="menuChallengePill"></div>
+          <div class="mode-picker menu-only" id="modePicker">
+            <div class="mode-tabs">
+              <button type="button" class="win-btn mode-tab active" id="modeEndlessBtn">🏃 Endless High Score</button>
+              <button type="button" class="win-btn mode-tab" id="modeLevelsBtn">🏆 10-Level Campaign</button>
+            </div>
+            <div class="level-select-wrap hidden" id="levelSelectWrap">
+              <div class="level-grid" id="levelGrid"></div>
+              <div class="level-preview" id="levelPreviewText">L1: Sunny Morning — 140 m</div>
+            </div>
+          </div>
           <h2 class="title pause-only" id="overlayTitle">PAUSED</h2>
           <div class="gameover-stats gameover-only" id="goStats"></div>
           <div class="overlay-actions">
             <button type="button" class="win-btn btn-primary" id="startBtn" disabled>Loading…</button>
+            <button type="button" class="win-btn btn-next levelclear-only" id="nextLevelBtn">Next Level →</button>
             <button type="button" class="win-btn btn-share gameover-only" id="shareBtn">📤 Share Score</button>
           </div>
           <span class="share-status" id="shareStatus" role="status"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Win95 Settings Modal -->
+    <div class="settings-modal hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="win-dialog settings-dialog">
+        <div class="win-titlebar">
+          <span id="settingsTitle">⚙️ Settings — Henry Street Dash</span>
+          <button type="button" class="win-btn win-close-btn" id="settingsXBtn" aria-label="Close settings">✕</button>
+        </div>
+        <div class="win-dialog-body settings-body">
+          <label class="setting-row" for="ultraLiteToggle">
+            <span class="setting-text">
+              <strong>⚡ Ultra-Lite Mode (Bad Connectivity)</strong>
+              <small>Skips ~45 MB of 3D models &amp; heavy textures so the game loads fast on slow data and runs smoothly.</small>
+            </span>
+            <input type="checkbox" id="ultraLiteToggle" />
+          </label>
+          <label class="setting-row" for="musicToggle">
+            <span class="setting-text">
+              <strong>🎵 Music (Irish DnB)</strong>
+              <small>Plays the Irish reel &amp; drum-and-bass soundtrack.</small>
+            </span>
+            <input type="checkbox" id="musicToggle" checked />
+          </label>
+          <label class="setting-row" for="sfxToggle">
+            <span class="setting-text">
+              <strong>🔊 Player Sound Effects</strong>
+              <small>Only sounds from your own moves, pickups &amp; hits.</small>
+            </span>
+            <input type="checkbox" id="sfxToggle" checked />
+          </label>
+          <div class="overlay-actions settings-actions">
+            <button type="button" class="win-btn btn-primary" id="settingsCloseBtn">Apply &amp; Close</button>
+          </div>
         </div>
       </div>
     </div>
@@ -120,7 +191,7 @@
     <input id="hapticSwitch" type="checkbox" switch tabindex="-1" aria-hidden="true" />
   </label>
 
-  <script src="js/audio.js?v=emerald-dnb-sf2"></script>
-  <script type="module" src="js/engine3d.js?v=gpo17"></script>
+  <script src="js/audio.js?v=gpo18"></script>
+  <script type="module" src="js/engine3d.js?v=gpo18"></script>
 </body>
 </html>

@@ -3,7 +3,8 @@ window.HSD = window.HSD || {};
 
 window.HSD.Audio = (function () {
   let ctx = null;
-  let muted = false;
+  let muted = localStorage.getItem('hsd_music_muted') === '1';
+  let sfxMuted = localStorage.getItem('hsd_sfx_muted') === '1';
   let musicTimer = null;
   let step = 0; // 16th-note step (16 steps per bar, 32 bars = 512 steps)
   let nextNoteTime = 0;
@@ -24,6 +25,7 @@ window.HSD.Audio = (function () {
   }
 
   function loadSample(sfName, anchor) {
+    if (window.HSD && window.HSD.ULTRA_LITE) return Promise.resolve(null);
     const key = sfName + ':' + anchor;
     if (sampleBuffers.has(key)) return Promise.resolve(sampleBuffers.get(key));
     if (samplePromises.has(key)) return samplePromises.get(key);
@@ -90,6 +92,7 @@ window.HSD.Audio = (function () {
   }
 
   function preloadSoundfonts() {
+    if (window.HSD && window.HSD.ULTRA_LITE) return;
     if (preloaded) return;
     preloaded = true;
     const plan = [
@@ -180,7 +183,7 @@ window.HSD.Audio = (function () {
   }
 
   function tone(freq, endFreq, dur, type = 'triangle', vol = 0.12, delay = 0) {
-    if (muted) return;
+    if (sfxMuted) return;
     const c = ensureCtx();
     if (!c) return;
     const now = c.currentTime + delay;
@@ -198,7 +201,7 @@ window.HSD.Audio = (function () {
   }
 
   function noiseBurst(dur, vol = 0.14, delay = 0, hpFreq = 0) {
-    if (muted) return;
+    if (sfxMuted) return;
     const c = ensureCtx();
     if (!c) return;
     const now = c.currentTime + delay;
@@ -528,8 +531,20 @@ window.HSD.Audio = (function () {
 
   return {
     isMuted: () => muted,
+    setMuted(val) {
+      muted = !!val;
+      try { localStorage.setItem('hsd_music_muted', muted ? '1' : '0'); } catch {}
+      return muted;
+    },
+    isSfxMuted: () => sfxMuted,
+    setSfxMuted(val) {
+      sfxMuted = !!val;
+      try { localStorage.setItem('hsd_sfx_muted', sfxMuted ? '1' : '0'); } catch {}
+      return sfxMuted;
+    },
     toggleMute() {
       muted = !muted;
+      try { localStorage.setItem('hsd_music_muted', muted ? '1' : '0'); } catch {}
       return muted;
     },
     startMusic,
@@ -595,6 +610,28 @@ window.HSD.Audio = (function () {
       tone(739.99, 739.99, 0.1, 'triangle', 0.14, 0.07);
       tone(880.0, 880.0, 0.12, 'triangle', 0.15, 0.14);
       tone(1174.66, 1174.66, 0.24, 'triangle', 0.16, 0.22);
+    },
+    sfxMegaBomb: () => {
+      tone(140, 36, 0.36, 'sine', 0.28);
+      noiseBurst(0.28, 0.24, 0, 120);
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        tone(f, f * 1.04, 0.16, 'triangle', 0.11, 0.05 + i * 0.045);
+      });
+    },
+    sfxMagnet: () => {
+      tone(440, 520, 0.09, 'sine', 0.12);
+      tone(660, 740, 0.10, 'sine', 0.12, 0.06);
+      tone(880, 1046, 0.14, 'sine', 0.13, 0.12);
+    },
+    sfxNearMiss: (streak = 1) => {
+      const f = 587.33 * Math.pow(2, Math.min(streak, 10) / 12);
+      tone(f, f * 1.18, 0.09, 'triangle', 0.11);
+    },
+    sfxLevelClear: () => {
+      // Celebratory 5-note rising Irish D-major fanfare: D5 F#5 A5 B5 D6
+      [587.33, 739.99, 880.0, 987.77, 1174.66].forEach((f, i) => {
+        tone(f, f, i === 4 ? 0.36 : 0.12, 'triangle', 0.15 + (i === 4 ? 0.03 : 0), i * 0.095);
+      });
     }
   };
 })();
