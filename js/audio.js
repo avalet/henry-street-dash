@@ -619,13 +619,48 @@ window.HSD.Audio = (function () {
       });
     },
     sfxMagnet: () => {
-      tone(440, 520, 0.09, 'sine', 0.12);
-      tone(660, 740, 0.10, 'sine', 0.12, 0.06);
-      tone(880, 1046, 0.14, 'sine', 0.13, 0.12);
+      // Distinct electromagnetic hum + shimmering rising cyan chimes
+      tone(260, 520, 0.22, 'sine', 0.14);
+      tone(660, 880, 0.10, 'sine', 0.12, 0.04);
+      tone(990, 1320, 0.14, 'triangle', 0.10, 0.10);
     },
-    sfxNearMiss: (streak = 1) => {
-      const f = 587.33 * Math.pow(2, Math.min(streak, 10) / 12);
-      tone(f, f * 1.18, 0.09, 'triangle', 0.11);
+    sfxMagnetPull: () => {
+      tone(720, 1280, 0.07, 'sine', 0.09);
+    },
+    sfxMagnetEnd: () => {
+      tone(620, 260, 0.14, 'sine', 0.08);
+    },
+    sfxStreak: (count = 2, kind = 'jump') => {
+      const step = Math.min(Math.max(0, count - 1), 12);
+      if (kind === 'duck') {
+        const base = 330 * Math.pow(2, step / 12);
+        tone(base, base * 1.35, 0.10, 'sine', 0.13);
+        tone(base * 1.5, base * 1.5, 0.08, 'triangle', 0.09, 0.05);
+      } else {
+        const base = 440 * Math.pow(2, step / 12);
+        tone(base, base * 1.25, 0.09, 'triangle', 0.13);
+        tone(base * 2, base * 2, 0.08, 'sine', 0.08, 0.05);
+      }
+    },
+    sfxGuinness: (count = 1) => {
+      const semitones = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
+      const idx = Math.max(0, Math.min(9, count - 1));
+      const base = 392 * Math.pow(2, semitones[idx] / 12);
+      tone(base, base * 1.25, 0.11, 'sine', 0.14);
+      tone(base * 1.5, base * 1.5, 0.09, 'triangle', 0.10, 0.055);
+      if (count >= 10) {
+        // Ready chord: "SURE I'M GRAND!" charged!
+        [783.99, 987.77, 1174.66].forEach((f, i) => {
+          tone(f, f * 1.02, 0.24, 'triangle', 0.14, 0.12 + i * 0.05);
+        });
+      }
+    },
+    sfxSuperIrish: () => {
+      tone(130, 42, 0.34, 'sine', 0.26);
+      noiseBurst(0.20, 0.16, 0, 180);
+      [587.33, 739.99, 880.0, 987.77, 1174.66].forEach((f, i) => {
+        tone(f, f * 1.03, i === 4 ? 0.38 : 0.12, 'triangle', 0.16, 0.04 + i * 0.065);
+      });
     },
     sfxLevelClear: () => {
       // Celebratory 5-note rising Irish D-major fanfare: D5 F#5 A5 B5 D6

@@ -31,6 +31,12 @@ const comboWell = document.getElementById('comboWell');
 const modeBadge = document.getElementById('modeBadge');
 const modeBadgeVal = document.getElementById('modeBadgeVal');
 const liteBadge = document.getElementById('liteBadge');
+const pintMeterWell = document.getElementById('pintMeterWell');
+const pintMeterVal = document.getElementById('pintMeterVal');
+const jumpStreakPill = document.getElementById('jumpStreakPill');
+const jumpStreakVal = document.getElementById('jumpStreakVal');
+const duckStreakPill = document.getElementById('duckStreakPill');
+const duckStreakVal = document.getElementById('duckStreakVal');
 const heartsEl = document.getElementById('heartsVal');
 const levelHud = document.getElementById('levelHud');
 const levelLabel = document.getElementById('levelLabel');
@@ -41,10 +47,14 @@ const challengeVs = document.getElementById('challengeVs');
 const challengeDelta = document.getElementById('challengeDelta');
 const challengeFill = document.getElementById('challengeFill');
 const menuChallengePill = document.getElementById('menuChallengePill');
+const menuModePill = document.getElementById('menuModePill');
 const rushWrap = document.getElementById('rushWrap');
 const rushFill = document.getElementById('rushFill');
 const magnetWrap = document.getElementById('magnetWrap');
 const magnetFill = document.getElementById('magnetFill');
+const superWrap = document.getElementById('superWrap');
+const superFill = document.getElementById('superFill');
+const superBtn = document.getElementById('superBtn');
 const encBanner = document.getElementById('encounterBanner');
 const encName = document.getElementById('encName');
 const encAction = document.getElementById('encAction');
@@ -56,20 +66,25 @@ const startBtn = document.getElementById('startBtn');
 const nextLevelBtn = document.getElementById('nextLevelBtn');
 const shareBtn = document.getElementById('shareBtn');
 const shareStatus = document.getElementById('shareStatus');
-const settingsBtn = document.getElementById('settingsBtn');
-const settingsModal = document.getElementById('settingsModal');
-const settingsXBtn = document.getElementById('settingsXBtn');
-const settingsCloseBtn = document.getElementById('settingsCloseBtn');
-const ultraLiteToggle = document.getElementById('ultraLiteToggle');
-const musicToggle = document.getElementById('musicToggle');
+const menuBtn = document.getElementById('menuBtn');
+const menuModal = document.getElementById('menuModal');
+const menuXBtn = document.getElementById('menuXBtn');
+const menuCloseBtn = document.getElementById('menuCloseBtn');
 const sfxToggle = document.getElementById('sfxToggle');
+const musicToggle = document.getElementById('musicToggle');
+const vibeToggle = document.getElementById('vibeToggle');
+const ctrlMobileBtn = document.getElementById('ctrlMobileBtn');
+const ctrlPcBtn = document.getElementById('ctrlPcBtn');
+const gfxLiteBtn = document.getElementById('gfxLiteBtn');
+const gfxNormalBtn = document.getElementById('gfxNormalBtn');
 const modeEndlessBtn = document.getElementById('modeEndlessBtn');
 const modeLevelsBtn = document.getElementById('modeLevelsBtn');
 const levelSelectWrap = document.getElementById('levelSelectWrap');
 const levelGrid = document.getElementById('levelGrid');
 const levelPreviewText = document.getElementById('levelPreviewText');
-const muteBtn = document.getElementById('muteBtn');
-const pauseBtn = document.getElementById('pauseBtn');
+const menuShareBtn = document.getElementById('menuShareBtn');
+const menuBestShare = document.getElementById('menuBestShare');
+const menuShareStatus = document.getElementById('menuShareStatus');
 const punchBtn = document.getElementById('punchBtn');
 const pintRack = document.getElementById('pintRack');
 const hapticLabel = document.getElementById('hapticLabel');
@@ -95,8 +110,19 @@ if (challengeTarget !== null) {
 // Keyboard-like haptic vibration + crisp button press feedback
 const isTouchLike = window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window);
 const supportsVibrate = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+let vibeMuted = localStorage.getItem('hsd_vibe_muted') === '1';
+let controlMode = localStorage.getItem('hsd_control_mode') || (isTouchLike ? 'mobile' : 'pc');
+
+function applyControlMode(mode) {
+  controlMode = mode === 'pc' ? 'pc' : 'mobile';
+  try { localStorage.setItem('hsd_control_mode', controlMode); } catch {}
+  document.body.classList.toggle('pc-mode', controlMode === 'pc');
+  if (ctrlMobileBtn) ctrlMobileBtn.classList.toggle('active', controlMode === 'mobile');
+  if (ctrlPcBtn) ctrlPcBtn.classList.toggle('active', controlMode === 'pc');
+}
 
 function triggerHaptic(kind = 'tap') {
+  if (vibeMuted) return;
   try {
     if (supportsVibrate) {
       if (kind === 'punch') navigator.vibrate(22);
@@ -1537,6 +1563,43 @@ const rushLight = new THREE.PointLight(0xff6a1a, 0, 10, 2);
 rushLight.position.set(0, 1.4, 0.5);
 playerGroup.add(rushLight);
 
+// 3D Magnetic Aura (two perpendicular spinning cyan rings + pulsing glow sprite)
+const magnetAuraGroup = new THREE.Group();
+magnetAuraGroup.position.set(0, 0.95, 0);
+const magRingMat = new THREE.MeshBasicMaterial({
+  color: 0x22d3ee, transparent: true, opacity: 0.78, side: THREE.DoubleSide,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+const magRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.045, 8, 28), magRingMat);
+const magRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.038, 8, 28), magRingMat);
+magRing2.rotation.x = Math.PI / 2;
+magnetAuraGroup.add(magRing1, magRing2);
+magnetAuraGroup.add(makeGlowSprite(0x22d3ee, 2.3));
+magnetAuraGroup.visible = false;
+playerGroup.add(magnetAuraGroup);
+
+// 3D "SURE I'M GRAND!" 10-Guinness Superpower Aura (emerald & gold spinning halo)
+const superAuraGroup = new THREE.Group();
+superAuraGroup.position.set(0, 1.0, 0);
+const superRingMat = new THREE.MeshBasicMaterial({
+  color: 0x4ade80, transparent: true, opacity: 0.9, side: THREE.DoubleSide,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+const superGoldMat = new THREE.MeshBasicMaterial({
+  color: 0xfde047, transparent: true, opacity: 0.85, side: THREE.DoubleSide,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+const supRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.06, 8, 32), superRingMat);
+supRing1.rotation.x = Math.PI / 2;
+const supRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.05, 8, 28), superGoldMat);
+superAuraGroup.add(supRing1, supRing2);
+superAuraGroup.add(makeGlowSprite(0x4ade80, 2.8));
+const superLight = new THREE.PointLight(0x4ade80, 0, 14, 2);
+superLight.position.set(0, 0.6, 0.2);
+superAuraGroup.add(superLight);
+superAuraGroup.visible = false;
+playerGroup.add(superAuraGroup);
+
 // ---------------------------------------------------------------------------
 // Background sidewalk crowd (realistic skinned MPFB2 Dubliners!)
 // ---------------------------------------------------------------------------
@@ -1643,11 +1706,20 @@ let maxCombo = 1;
 let comboTimer = 0;
 let rushTimer = 0;
 let magnetTimer = 0;
-let nearMissStreak = 0;
+let wasMagnetActive = false;
+let magnetSparkTimer = 0;
+let guinnessCount = 0;
+let superTimer = 0;
+let jumpStreak = 0;
+let duckStreak = 0;
+let lastJumpPillVal = 0;
+let lastDuckPillVal = 0;
 let blastRingTimer = 0;
 let punchesLanded = 0;
 let rollsGrabbed = 0;
 let punchAmmo = 0; // 2 punches per Guinness pint drunk (1st splits the G, 2nd finishes it!)
+
+const SUPER_QUIPS = ["SURE I'M GRAND!", 'OUTTA ME WAY!', 'PURE SCHTEAK!', 'MIND THE PINT!', 'AWRIGHT LADS!', "G'WAN YA BOY!"];
 
 // Mode & 10-Level Campaign State
 let gameMode = localStorage.getItem('hsd_game_mode') === 'levels' ? 'levels' : 'endless';
@@ -1659,7 +1731,9 @@ let currentLevel = LEVELS[selectedLevel - 1];
 let finishArch = null;
 let finishArchSpawned = false;
 let levelCleared = false;
-let pausedForSettings = false;
+let pausedForMenu = false;
+let menuInitialMode = gameMode;
+let menuInitialLevel = selectedLevel;
 
 // 3D Shockwave Blast Ring (for Mega Craic Bomb!)
 const blastRingMat = new THREE.MeshBasicMaterial({
@@ -1756,6 +1830,55 @@ function updateHUD() {
   if (comboWell) comboWell.classList.toggle('active', combo > 1);
   heartsEl.textContent = '❤️'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, 3 - player.hp));
 
+  if (pintMeterWell && pintMeterVal) {
+    pintMeterVal.textContent = guinnessCount >= 10 ? '🍺 10/10!' : `🍺 ${guinnessCount}/10`;
+    pintMeterWell.classList.toggle('full', guinnessCount >= 10);
+  }
+  if (superBtn) {
+    const showSuper = guinnessCount >= 10 && superTimer <= 0 && state === 'playing';
+    superBtn.classList.toggle('hidden', !showSuper);
+  }
+  if (menuBestShare) menuBestShare.textContent = `${bestScore} m`;
+  if (menuModePill) {
+    if (gameMode === 'levels' && currentLevel) {
+      const th = STREET_THEMES[currentLevel.theme] || STREET_THEMES.default;
+      menuModePill.textContent = `🎯 Level ${currentLevel.id}: ${th.emoji} ${currentLevel.name} (${currentLevel.goal} m)`;
+    } else {
+      menuModePill.textContent = '♾️ Infinite Mode';
+    }
+  }
+
+  if (jumpStreakPill && jumpStreakVal) {
+    if (jumpStreak >= 2) {
+      jumpStreakVal.textContent = `🦘 JUMP x${Math.min(8, jumpStreak)}`;
+      jumpStreakPill.classList.remove('hidden');
+      if (jumpStreak !== lastJumpPillVal) {
+        lastJumpPillVal = jumpStreak;
+        jumpStreakPill.classList.remove('pop');
+        void jumpStreakPill.offsetWidth;
+        jumpStreakPill.classList.add('pop');
+      }
+    } else {
+      lastJumpPillVal = 0;
+      jumpStreakPill.classList.add('hidden');
+    }
+  }
+  if (duckStreakPill && duckStreakVal) {
+    if (duckStreak >= 2) {
+      duckStreakVal.textContent = `🦆 DUCK x${Math.min(8, duckStreak)}`;
+      duckStreakPill.classList.remove('hidden');
+      if (duckStreak !== lastDuckPillVal) {
+        lastDuckPillVal = duckStreak;
+        duckStreakPill.classList.remove('pop');
+        void duckStreakPill.offsetWidth;
+        duckStreakPill.classList.add('pop');
+      }
+    } else {
+      lastDuckPillVal = 0;
+      duckStreakPill.classList.add('hidden');
+    }
+  }
+
   if (modeBadge && modeBadgeVal) {
     if (gameMode === 'levels' && currentLevel) {
       modeBadge.classList.remove('hidden');
@@ -1815,6 +1938,15 @@ function updateHUD() {
       magnetFill.style.width = `${Math.max(0, (magnetTimer / 8.0) * 100)}%`;
     } else {
       magnetWrap.classList.remove('active');
+    }
+  }
+
+  if (superWrap && superFill) {
+    if (superTimer > 0) {
+      superWrap.classList.add('active');
+      superFill.style.width = `${Math.max(0, (superTimer / 6.5) * 100)}%`;
+    } else {
+      superWrap.classList.remove('active');
     }
   }
 }
@@ -1879,21 +2011,21 @@ function clearShareStatus() {
   shareStatus.classList.remove('visible', 'error');
 }
 
-function reportShare(msg, ok = true) {
-  if (!shareStatus) return;
+function reportShare(msg, ok = true, targetEl = shareStatus) {
+  if (!targetEl) return;
   clearTimeout(shareStatusTimer);
   let out = msg;
   if (out === lastShareMsg) out += '\u00A0';
   lastShareMsg = out;
-  shareStatus.textContent = '';
-  shareStatus.classList.toggle('error', !ok);
-  shareStatus.classList.add('visible');
+  targetEl.textContent = '';
+  targetEl.classList.toggle('error', !ok);
+  targetEl.classList.add('visible');
   requestAnimationFrame(() => {
-    shareStatus.textContent = out;
+    targetEl.textContent = out;
   });
   shareStatusTimer = setTimeout(() => {
-    shareStatus.classList.remove('visible', 'error');
-    shareStatus.textContent = '';
+    targetEl.classList.remove('visible', 'error');
+    targetEl.textContent = '';
   }, 2600);
 }
 
@@ -1912,8 +2044,9 @@ function legacyCopy(text) {
   }
 }
 
-async function shareScore() {
-  const score = Math.max(0, Math.floor(lastRunScore));
+async function shareScore(scoreOverride = null, targetEl = shareStatus) {
+  const raw = scoreOverride !== null ? scoreOverride : lastRunScore;
+  const score = Math.max(0, Math.floor(raw));
   const shareUrlObj = new URL(window.location.href);
   shareUrlObj.search = '';
   shareUrlObj.hash = '';
@@ -1928,7 +2061,7 @@ async function shareScore() {
         text: shareText,
         url: shareUrl
       });
-      reportShare('Shared!', true);
+      reportShare('Shared!', true, targetEl);
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
@@ -1938,12 +2071,12 @@ async function shareScore() {
   const clipText = `${shareText} ${shareUrl}`;
   try {
     await navigator.clipboard.writeText(clipText);
-    reportShare('Challenge link copied!', true);
+    reportShare('Challenge link copied!', true, targetEl);
   } catch {
     if (legacyCopy(clipText)) {
-      reportShare('Challenge link copied!', true);
+      reportShare('Challenge link copied!', true, targetEl);
     } else {
-      reportShare('Could not copy link', false);
+      reportShare('Could not copy link', false, targetEl);
     }
   }
 }
@@ -2006,7 +2139,18 @@ function resetGame() {
   comboTimer = 0;
   rushTimer = 0;
   magnetTimer = 0;
-  nearMissStreak = 0;
+  wasMagnetActive = false;
+  magnetSparkTimer = 0;
+  guinnessCount = 0;
+  superTimer = 0;
+  jumpStreak = 0;
+  duckStreak = 0;
+  lastJumpPillVal = 0;
+  lastDuckPillVal = 0;
+  magnetAuraGroup.visible = false;
+  superAuraGroup.visible = false;
+  superLight.intensity = 0;
+  if (superBtn) superBtn.classList.add('hidden');
   punchesLanded = 0;
   rollsGrabbed = 0;
   punchAmmo = 0;
@@ -2295,7 +2439,8 @@ function addObstacleAt(typeId, laneVal, zPos, occupiedLanes = null, canShift = f
     vy: 0,
     vz: 0,
     hit: false,
-    nearMissed: false,
+    clearedByJump: false,
+    clearedByDuck: false,
     soundPlayed: false,
     shiftDir,
     shifted: false,
@@ -2328,6 +2473,7 @@ function triggerMegaBlast() {
   blastRing.visible = true;
   blastRing.position.set(player.x, 0.35, 0);
   blastRing.scale.setScalar(0.5);
+  blastRingMat.color.setHex(0xfde047);
   blastRingMat.opacity = 1.0;
   blastRingTimer = 0.55;
   Audio.sfxMegaBomb();
@@ -2493,12 +2639,32 @@ function onPunchLanded(base, fromRush, color) {
   Audio.sfxPunchHit();
 }
 
+function activateIrishSuperpower() {
+  if (state !== 'playing' || guinnessCount < 10 || superTimer > 0) return;
+  guinnessCount = 0;
+  superTimer = 6.5;
+  hitStop = 0.08;
+  shakeTime = 0.35;
+  blastRing.visible = true;
+  blastRing.position.set(player.x, 0.35, 0);
+  blastRing.scale.setScalar(0.5);
+  blastRingMat.color.setHex(0x4ade80);
+  blastRingMat.opacity = 1.0;
+  blastRingTimer = 0.55;
+  if (superBtn) superBtn.classList.add('hidden');
+  Audio.sfxSuperIrish();
+  triggerHaptic('celebrate');
+  addPopup('🍺 "SURE I\'M GRAND!!" ☘️', new THREE.Vector3(player.x, 2.35, -0.5), '#4ade80', true);
+  updateHUD();
+}
+
 function damagePlayer() {
-  if (player.invulnTimer > 0 || rushTimer > 0 || DEBUG_PUNCH) return;
+  if (player.invulnTimer > 0 || rushTimer > 0 || superTimer > 0 || DEBUG_PUNCH) return;
   player.hp -= 1;
   player.invulnTimer = 1.2;
   combo = 1;
-  nearMissStreak = 0;
+  jumpStreak = 0;
+  duckStreak = 0;
   shakeTime = 0.28;
   flashRed = 0.7;
   addPopup(HIT_QUIPS[Math.floor(Math.random() * HIT_QUIPS.length)], new THREE.Vector3(player.x, 2.0, 0), '#ff6b6b', true);
@@ -2678,7 +2844,7 @@ function update(dt) {
     return;
   }
 
-  const rushMult = rushTimer > 0 ? 1.42 : 1.0;
+  const rushMult = superTimer > 0 ? 1.55 : (rushTimer > 0 ? 1.42 : 1.0);
   const maxSpd = gameMode === 'levels' && currentLevel ? currentLevel.maxSpeed : MAX_SPEED;
   worldSpeed = Math.min(maxSpd, worldSpeed + dt * 0.032); // Slower, crowded street pace
   const activeSpeed = worldSpeed * rushMult;
@@ -2744,7 +2910,41 @@ function update(dt) {
   shakeTime = Math.max(0, shakeTime - dt);
   flashRed = Math.max(0, flashRed - dt * 2.2);
   rushTimer = Math.max(0, rushTimer - dt);
+  superTimer = Math.max(0, superTimer - dt);
+  const magActive = magnetTimer > 0;
   magnetTimer = Math.max(0, magnetTimer - dt);
+  if (wasMagnetActive && magnetTimer <= 0) {
+    Audio.sfxMagnetEnd();
+  }
+  wasMagnetActive = magnetTimer > 0;
+
+  // Update 3D Magnet Aura rings & cyan sparkles
+  magnetAuraGroup.visible = magnetTimer > 0;
+  if (magnetTimer > 0) {
+    magRing1.rotation.z += dt * 4.2;
+    magRing1.rotation.x += dt * 2.1;
+    magRing2.rotation.y -= dt * 3.8;
+    const mp = 1 + Math.sin(time * 9) * 0.08;
+    magnetAuraGroup.scale.setScalar(mp);
+    magnetSparkTimer -= dt;
+    if (magnetSparkTimer <= 0) {
+      magnetSparkTimer = 0.14;
+      const a = Math.random() * Math.PI * 2;
+      spawn3DParticles(new THREE.Vector3(player.x + Math.cos(a) * 0.9, 0.9 + Math.random() * 0.8, Math.sin(a) * 0.5), 1, 0x22d3ee);
+    }
+  } else if (magActive) {
+    magnetAuraGroup.visible = false;
+  }
+
+  // Update 3D "SURE I'M GRAND!" 10-Guinness Superpower Aura
+  superAuraGroup.visible = superTimer > 0;
+  superLight.intensity = superTimer > 0 ? 55 + Math.sin(time * 28) * 18 : 0;
+  if (superTimer > 0) {
+    supRing1.rotation.z += dt * 6.5;
+    supRing2.rotation.y -= dt * 5.2;
+    supRing2.rotation.x += dt * 3.0;
+    superAuraGroup.scale.setScalar(1 + Math.sin(time * 12) * 0.12);
+  }
   if (blastRingTimer > 0) {
     blastRingTimer -= dt;
     const p = 1 - Math.max(0, blastRingTimer / 0.55);
@@ -2864,15 +3064,52 @@ function update(dt) {
       }
     }
 
-    // Near-miss streak bonus ("Close Shave!") when dodging right beside an obstacle
-    if (!ob.hit && !ob.knocked && !ob.nearMissed && ob.z > 0.85 && Math.abs(ob.lane - player.lane) < 1.35) {
-      ob.nearMissed = true;
-      nearMissStreak++;
+    // "SURE I'M GRAND!!" 10-Guinness Superpower: KO EVERY obstacle passing in ALL lanes!
+    if (superTimer > 0 && !ob.knocked && ob.z > -4.8 && ob.z < 1.6) {
+      ob.knocked = true;
+      ob.hit = true;
+      const side = ob.lane >= player.lane ? 1 : -1;
+      ob.vx = side * (8 + Math.random() * 4);
+      ob.vy = 8.5 + Math.random() * 4;
+      ob.vz = -10 - Math.random() * 4;
       bumpCombo();
-      distance += 5 * combo;
-      if (rushTimer > 0) rushTimer = Math.min(4.5, rushTimer + 0.15);
-      Audio.sfxNearMiss(nearMissStreak);
-      addPopup(nearMissStreak >= 3 ? `⚡ CLOSE SHAVE x${nearMissStreak}!` : '⚡ CLOSE SHAVE!', new THREE.Vector3(player.x, 2.05, 0), '#67e8f9', nearMissStreak >= 3);
+      punchesLanded++;
+      const pts = 20 * combo;
+      distance += pts;
+      shakeTime = 0.14;
+      spawn3DParticles(new THREE.Vector3(ob.group.position.x, 1.2, ob.z), 10, 0x4ade80);
+      addPopup(`${SUPER_QUIPS[Math.floor(Math.random() * SUPER_QUIPS.length)]} +${pts}m`, new THREE.Vector3(ob.group.position.x, 1.9, ob.z), '#fde047', true);
+      Audio.sfxPunchHit();
+      continue;
+    }
+
+    // Jump & Duck Streak Multipliers (with pitch-escalating SFX!)
+    if (!ob.hit && !ob.knocked && Math.abs(ob.lane - player.lane) < 0.78 && ob.z > 0.25 && ob.z < 1.35) {
+      if (player.y > 0.42 && !ob.clearedByJump) {
+        ob.clearedByJump = true;
+        jumpStreak++;
+        if (jumpStreak >= 2) {
+          const mult = Math.min(8, jumpStreak);
+          const bonus = 12 * mult;
+          distance += bonus;
+          bumpCombo();
+          Audio.sfxStreak(jumpStreak, 'jump');
+          spawn3DParticles(new THREE.Vector3(player.x, 1.1, 0), 8, 0x4ade80);
+          addPopup(`🦘 JUMP STREAK x${mult}! +${bonus}m`, new THREE.Vector3(player.x, 2.15, 0), '#86efac', mult >= 3);
+        }
+      } else if (ob.type.kind === 'high' && player.duckTimer > 0 && !ob.clearedByDuck) {
+        ob.clearedByDuck = true;
+        duckStreak++;
+        if (duckStreak >= 2) {
+          const mult = Math.min(8, duckStreak);
+          const bonus = 15 * mult;
+          distance += bonus;
+          bumpCombo();
+          Audio.sfxStreak(duckStreak, 'duck');
+          spawn3DParticles(new THREE.Vector3(player.x, 1.0, 0), 8, 0x38bdf8);
+          addPopup(`🦆 DUCK STREAK x${mult}! +${bonus}m`, new THREE.Vector3(player.x, 2.15, 0), '#7dd3fc', mult >= 3);
+        }
+      }
     }
 
     if (player.punchTimer > 0.08 && Math.abs(ob.lane - player.lane) < 0.68 && ob.z > -4.2 && ob.z < 1.0) {
@@ -2904,10 +3141,11 @@ function update(dt) {
     return true;
   });
 
-  // Collectibles (with Pint Magnet pull!)
+  // Collectibles (with Pint Magnet pull & Guinness pitch escalation!)
   for (const c of collectibles) {
     c.z += dz;
     if (!c.collected && magnetTimer > 0 && c.z > -22 && c.z < 1.8) {
+      c.magnetPulled = true;
       c.lane += (player.lane - c.lane) * Math.min(1, dt * 8.5);
       c.mesh.position.x = c.lane * LANE_W;
     }
@@ -2919,13 +3157,14 @@ function update(dt) {
       scene.remove(c.mesh);
       bumpCombo();
       const wp = new THREE.Vector3(player.x, 1.9, 0);
+      if (c.magnetPulled && c.kind !== 'magnet') Audio.sfxMagnetPull();
       if (c.kind === 'megabomb') {
         triggerMegaBlast();
       } else if (c.kind === 'magnet') {
         magnetTimer = 8.0;
         distance += 20 * combo;
         spawn3DParticles(wp, 16, 0x22d3ee);
-        addPopup('🧲 PINT MAGNET!', wp, '#67e8f9', true);
+        addPopup('🧲 MAGNETISED!', wp, '#67e8f9', true);
         Audio.sfxMagnet();
       } else if (c.kind === 'spicebag') {
         rushTimer = 4.5;
@@ -2936,12 +3175,17 @@ function update(dt) {
       } else {
         rollsGrabbed++;
         punchAmmo += 2;
+        guinnessCount = Math.min(10, guinnessCount + 1);
         renderPunchButton();
         const pts = 25 * combo;
         distance += pts;
-        spawn3DParticles(wp, 10, 0xfbbf24);
-        addPopup(`🍺 GUINNESS! +2 PUNCHES`, wp, '#fde047', false);
-        Audio.sfxPickup();
+        spawn3DParticles(wp, 10, guinnessCount >= 10 ? 0x4ade80 : 0xfbbf24);
+        Audio.sfxGuinness(guinnessCount);
+        if (guinnessCount === 10) {
+          addPopup('🍺 10 PINTS! "SURE I\'M GRAND!" READY! ⚡', wp, '#4ade80', true);
+        } else {
+          addPopup(`🍺 GUINNESS (${guinnessCount}/10)!`, wp, '#fde047', false);
+        }
       }
     }
   }
@@ -2979,7 +3223,47 @@ function update(dt) {
 // 2D overlay: non-blocking brief punch/pickup popups only (NO blocking labels!)
 // ---------------------------------------------------------------------------
 function drawFXOverlay() {
-  fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+  const w = fxCanvas.width;
+  const h = fxCanvas.height;
+  fxCtx.clearRect(0, 0, w, h);
+
+  // Pulsing cyan electric border when Magnetised!
+  if (magnetTimer > 0 && state === 'playing') {
+    const pulse = 0.25 + 0.18 * Math.sin(performance.now() * 0.015);
+    fxCtx.save();
+    fxCtx.strokeStyle = `rgba(34, 211, 238, ${pulse.toFixed(2)})`;
+    fxCtx.lineWidth = 10;
+    fxCtx.strokeRect(5, 5, w - 10, h - 10);
+    fxCtx.restore();
+  }
+
+  // Emerald & gold radial speed lines + banner during "SURE I'M GRAND!!"
+  if (superTimer > 0 && state === 'playing') {
+    const cx = w / 2;
+    const cy = h / 2;
+    const maxR = Math.hypot(cx, cy);
+    const t = performance.now() * 0.008;
+    fxCtx.save();
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2 + (t % 0.4);
+      const r0 = maxR * (0.45 + ((i * 37) % 10) * 0.02);
+      fxCtx.strokeStyle = i % 2 === 0 ? 'rgba(74, 222, 128, 0.36)' : 'rgba(253, 224, 71, 0.38)';
+      fxCtx.lineWidth = 3.5;
+      fxCtx.beginPath();
+      fxCtx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+      fxCtx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
+      fxCtx.stroke();
+    }
+    fxCtx.font = '800 20px "Uncial Antiqua", Georgia, serif';
+    fxCtx.textAlign = 'center';
+    fxCtx.lineWidth = 5;
+    fxCtx.strokeStyle = '#064e3b';
+    fxCtx.strokeText("☘️ SURE I'M GRAND!! — ALL LANES KO! 🍺", cx, Math.max(156, h * 0.24));
+    fxCtx.fillStyle = '#fde047';
+    fxCtx.fillText("☘️ SURE I'M GRAND!! — ALL LANES KO! 🍺", cx, Math.max(156, h * 0.24));
+    fxCtx.restore();
+  }
+
   for (const p of popups) {
     fxCtx.save();
     fxCtx.globalAlpha = Math.max(0, Math.min(1, (p.life / p.maxLife) * 1.4));
@@ -3000,7 +3284,8 @@ function drawFXOverlay() {
 window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.code === 'KeyP' || e.code === 'Escape') {
-    togglePause();
+    if (menuModal && !menuModal.classList.contains('hidden')) closeMenu();
+    else openMenu();
     return;
   }
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') triggerAction('left');
@@ -3008,6 +3293,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') triggerAction('jump');
   else if (e.code === 'ArrowDown' || e.code === 'KeyS') triggerAction('duck');
   else if (e.code === 'KeyF' || e.code === 'KeyX' || e.code === 'Enter') triggerAction('punch');
+  else if (e.code === 'KeyG' || e.code === 'KeyE') activateIrishSuperpower();
 });
 
 let touchStartX = 0;
@@ -3104,78 +3390,133 @@ if (shareBtn) {
   });
 }
 
-function openSettings() {
-  if (!settingsModal) return;
-  if (ultraLiteToggle) ultraLiteToggle.checked = ULTRA_LITE;
-  if (musicToggle) musicToggle.checked = !Audio.isMuted();
+if (superBtn) {
+  superBtn.addEventListener('click', () => {
+    pressFeedback(superBtn, 'celebrate', false);
+    activateIrishSuperpower();
+  });
+}
+
+function syncMenuUI() {
   if (sfxToggle) sfxToggle.checked = !Audio.isSfxMuted();
+  if (musicToggle) musicToggle.checked = !Audio.isMuted();
+  if (vibeToggle) vibeToggle.checked = !vibeMuted;
+  if (ctrlMobileBtn) ctrlMobileBtn.classList.toggle('active', controlMode === 'mobile');
+  if (ctrlPcBtn) ctrlPcBtn.classList.toggle('active', controlMode === 'pc');
+  if (gfxLiteBtn) gfxLiteBtn.classList.toggle('active', ULTRA_LITE);
+  if (gfxNormalBtn) gfxNormalBtn.classList.toggle('active', !ULTRA_LITE);
+  if (modeEndlessBtn) modeEndlessBtn.classList.toggle('active', gameMode === 'endless');
+  if (modeLevelsBtn) modeLevelsBtn.classList.toggle('active', gameMode === 'levels');
+  if (levelSelectWrap) levelSelectWrap.classList.toggle('hidden', gameMode !== 'levels');
+  if (menuBestShare) menuBestShare.textContent = `${bestScore} m`;
+  if (gameMode === 'levels') renderLevelGrid();
+}
+
+function openMenu() {
+  if (!menuModal) return;
+  menuInitialMode = gameMode;
+  menuInitialLevel = selectedLevel;
+  syncMenuUI();
   if (state === 'playing') {
-    pausedForSettings = true;
-    togglePause();
+    pausedForMenu = true;
+    state = 'paused';
+    Audio.stopMusic();
   }
-  settingsModal.classList.remove('hidden');
+  menuModal.classList.remove('hidden');
 }
 
-function closeSettings(applyChanges = true) {
-  if (!settingsModal) return;
-  settingsModal.classList.add('hidden');
-  if (applyChanges) {
-    if (musicToggle) {
-      const mMuted = !musicToggle.checked;
-      Audio.setMuted(mMuted);
-      muteBtn.textContent = mMuted ? '🔇' : '🔊';
-    }
-    if (sfxToggle) {
-      Audio.setSfxMuted(!sfxToggle.checked);
-    }
-    if (ultraLiteToggle) {
-      const wantLite = !!ultraLiteToggle.checked;
-      if (wantLite !== ULTRA_LITE) {
-        try { localStorage.setItem('hsd_ultra_lite', wantLite ? '1' : '0'); } catch {}
-        const u = new URL(location.href);
-        if (wantLite) u.searchParams.set('lite', '1');
-        else u.searchParams.delete('lite');
-        location.href = u.toString();
-        return;
-      }
-    }
+function closeMenu() {
+  if (!menuModal) return;
+  menuModal.classList.add('hidden');
+  const modeChanged = gameMode !== menuInitialMode || (gameMode === 'levels' && selectedLevel !== menuInitialLevel);
+  if (modeChanged && (state === 'paused' || pausedForMenu)) {
+    pausedForMenu = false;
+    resetGame();
+    return;
   }
-  if (pausedForSettings && state === 'paused') {
-    pausedForSettings = false;
-    togglePause();
+  if (pausedForMenu && state === 'paused') {
+    pausedForMenu = false;
+    state = 'playing';
+    Audio.startMusic();
   }
 }
 
-if (settingsBtn) {
-  settingsBtn.addEventListener('click', () => {
-    pressFeedback(settingsBtn, 'tap', true);
-    openSettings();
+if (menuBtn) {
+  menuBtn.addEventListener('click', () => {
+    pressFeedback(menuBtn, 'tap', true);
+    if (menuModal && !menuModal.classList.contains('hidden')) closeMenu();
+    else openMenu();
   });
 }
-if (settingsXBtn) {
-  settingsXBtn.addEventListener('click', () => {
-    pressFeedback(settingsXBtn, 'tap', true);
-    closeSettings(false);
+if (menuXBtn) {
+  menuXBtn.addEventListener('click', () => {
+    pressFeedback(menuXBtn, 'tap', true);
+    closeMenu();
   });
 }
-if (settingsCloseBtn) {
-  settingsCloseBtn.addEventListener('click', () => {
-    pressFeedback(settingsCloseBtn, 'tap', true);
-    closeSettings(true);
+if (menuCloseBtn) {
+  menuCloseBtn.addEventListener('click', () => {
+    pressFeedback(menuCloseBtn, 'tap', true);
+    closeMenu();
   });
 }
-
-muteBtn.textContent = Audio.isMuted() ? '🔇' : '🔊';
-muteBtn.addEventListener('click', () => {
-  const nowMuted = Audio.toggleMute();
-  muteBtn.textContent = nowMuted ? '🔇' : '🔊';
-  if (musicToggle) musicToggle.checked = !nowMuted;
-  pressFeedback(muteBtn, 'tap', !nowMuted);
-});
-pauseBtn.addEventListener('click', () => {
-  pressFeedback(pauseBtn, 'tap', true);
-  togglePause();
-});
+if (sfxToggle) {
+  sfxToggle.addEventListener('change', () => {
+    Audio.setSfxMuted(!sfxToggle.checked);
+    if (sfxToggle.checked) Audio.sfxButton();
+  });
+}
+if (musicToggle) {
+  musicToggle.addEventListener('change', () => {
+    Audio.setMuted(!musicToggle.checked);
+    pressFeedback(null, 'tap', true);
+  });
+}
+if (vibeToggle) {
+  vibeToggle.addEventListener('change', () => {
+    vibeMuted = !vibeToggle.checked;
+    try { localStorage.setItem('hsd_vibe_muted', vibeMuted ? '1' : '0'); } catch {}
+    if (!vibeMuted) triggerHaptic('tap');
+  });
+}
+if (ctrlMobileBtn) {
+  ctrlMobileBtn.addEventListener('click', () => {
+    pressFeedback(ctrlMobileBtn, 'tap', true);
+    applyControlMode('mobile');
+  });
+}
+if (ctrlPcBtn) {
+  ctrlPcBtn.addEventListener('click', () => {
+    pressFeedback(ctrlPcBtn, 'tap', true);
+    applyControlMode('pc');
+  });
+}
+function switchGraphicsMode(wantLite) {
+  if (wantLite === ULTRA_LITE) return;
+  try { localStorage.setItem('hsd_ultra_lite', wantLite ? '1' : '0'); } catch {}
+  const u = new URL(location.href);
+  if (wantLite) u.searchParams.set('lite', '1');
+  else u.searchParams.delete('lite');
+  location.href = u.toString();
+}
+if (gfxLiteBtn) {
+  gfxLiteBtn.addEventListener('click', () => {
+    pressFeedback(gfxLiteBtn, 'tap', true);
+    switchGraphicsMode(true);
+  });
+}
+if (gfxNormalBtn) {
+  gfxNormalBtn.addEventListener('click', () => {
+    pressFeedback(gfxNormalBtn, 'tap', true);
+    switchGraphicsMode(false);
+  });
+}
+if (menuShareBtn) {
+  menuShareBtn.addEventListener('click', () => {
+    pressFeedback(menuShareBtn, 'tap', true);
+    shareScore(bestScore, menuShareStatus);
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Boot — Fast initial load (core humans + props), then stream remaining MPFB2 cast
@@ -3372,6 +3713,7 @@ async function boot() {
   playerRig.root.rotation.y = Math.PI;
   playerGroup.add(playerRig.root);
 
+  applyControlMode(controlMode);
   setGameMode(gameMode);
   ready = true;
   startBtn.disabled = false;
