@@ -491,25 +491,25 @@ const STREET_THEMES = {
 
 // 10-Level Campaign (escalating speed, crowd density, roster & distinct street designs)
 const LEVELS = [
-  { id: 1, name: 'Sunny Morning', theme: 'sunny', goal: 140, baseSpeed: 3.4, maxSpeed: 5.0, fill: [2, 2], mover: 0.08,
+  { id: 1, name: 'Sunny Morning', theme: 'sunny', goal: 1400, baseSpeed: 3.4, maxSpeed: 5.0, fill: [2, 2], mover: 0.08,
     types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl'] },
-  { id: 2, name: 'Workday Rush', theme: 'workday', goal: 175, baseSpeed: 3.8, maxSpeed: 5.6, fill: [2, 3], mover: 0.16,
+  { id: 2, name: 'Workday Rush', theme: 'workday', goal: 1750, baseSpeed: 3.8, maxSpeed: 5.6, fill: [2, 3], mover: 0.16,
     types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl', 'tracksuit_lad'] },
-  { id: 3, name: 'Match Day (GAA)', theme: 'gameday', goal: 210, baseSpeed: 4.1, maxSpeed: 6.1, fill: [2, 3], mover: 0.22,
+  { id: 3, name: 'Match Day (GAA)', theme: 'gameday', goal: 2100, baseSpeed: 4.1, maxSpeed: 6.1, fill: [2, 3], mover: 0.22,
     types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'seagull_eating'] },
-  { id: 4, name: 'Black Friday', theme: 'blackfriday', goal: 245, baseSpeed: 4.4, maxSpeed: 6.6, fill: [3, 3], mover: 0.28,
+  { id: 4, name: 'Black Friday', theme: 'blackfriday', goal: 2450, baseSpeed: 4.4, maxSpeed: 6.6, fill: [3, 3], mover: 0.28,
     types: ['dublin_shopper', 'dublin_shopper', 'cafe_girl', 'busker_musician', 'tracksuit_lad', 'pedestrian_diverse'] },
-  { id: 5, name: 'Golden Hour', theme: 'golden', goal: 280, baseSpeed: 4.7, maxSpeed: 7.0, fill: [3, 4], mover: 0.34,
+  { id: 5, name: 'Golden Hour', theme: 'golden', goal: 2800, baseSpeed: 4.7, maxSpeed: 7.0, fill: [3, 4], mover: 0.34,
     types: ['dublin_shopper', 'cafe_girl', 'busker_musician', 'gaa_pub_fan', 'seagull_eating', 'seagull_fly'] },
-  { id: 6, name: 'Rainy Rush Hour', theme: 'rainy', goal: 315, baseSpeed: 5.0, maxSpeed: 7.5, fill: [3, 4], mover: 0.40,
+  { id: 6, name: 'Rainy Rush Hour', theme: 'rainy', goal: 3150, baseSpeed: 5.0, maxSpeed: 7.5, fill: [3, 4], mover: 0.40,
     types: ['dublin_shopper', 'cafe_girl', 'delivery_ebike', 'delivery_ebike', 'tracksuit_lad', 'seagull_fly'] },
-  { id: 7, name: 'Halloween Night', theme: 'halloween', goal: 350, baseSpeed: 5.3, maxSpeed: 8.0, fill: [3, 4], mover: 0.45,
+  { id: 7, name: 'Halloween Night', theme: 'halloween', goal: 3500, baseSpeed: 5.3, maxSpeed: 8.0, fill: [3, 4], mover: 0.45,
     types: ['nightout_crew', 'nightout_crew', 'tracksuit_lad', 'delivery_ebike', 'seagull_fly', 'cafe_girl'] },
-  { id: 8, name: 'Christmas St', theme: 'christmas', goal: 385, baseSpeed: 5.6, maxSpeed: 8.4, fill: [3, 4], mover: 0.50,
+  { id: 8, name: 'Christmas St', theme: 'christmas', goal: 3850, baseSpeed: 5.6, maxSpeed: 8.4, fill: [3, 4], mover: 0.50,
     types: ['dublin_shopper', 'cafe_girl', 'busker_musician', 'gaa_pub_fan', 'nightout_crew', 'street_sleeper', 'seagull_fly'] },
-  { id: 9, name: '2:00 AM', theme: 'late2am', goal: 420, baseSpeed: 6.0, maxSpeed: 8.9, fill: [3, 4], mover: 0.56,
+  { id: 9, name: '2:00 AM', theme: 'late2am', goal: 4200, baseSpeed: 6.0, maxSpeed: 8.9, fill: [3, 4], mover: 0.56,
     types: ['nightout_crew', 'delivery_ebike', 'gaa_pub_fan', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_fly'] },
-  { id: 10, name: 'All-Ireland Final', theme: 'finalchaos', goal: 480, baseSpeed: 6.4, maxSpeed: 9.6, fill: [4, 4], mover: 0.65,
+  { id: 10, name: 'All-Ireland Final', theme: 'finalchaos', goal: 4800, baseSpeed: 6.4, maxSpeed: 9.6, fill: [4, 4], mover: 0.65,
     types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'nightout_crew', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly'] }
 ];
 
