@@ -595,15 +595,15 @@ const LEVELS = [
   { id: 11, name: 'Christmas Morning', theme: 'xmas_day', goal: 2800, baseSpeed: 4.0, maxSpeed: 5.8, fill: [2, 3], mover: 0.22,
     types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus'] },
   { id: 12, name: 'Christmas Dusk', theme: 'xmas_eve', goal: 3500, baseSpeed: 4.4, maxSpeed: 6.4, fill: [3, 3], mover: 0.28,
-    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'busker_musician'] },
+    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'busker_musician', 'horse_carriage'] },
   { id: 13, name: 'Henry St Lights', theme: 'xmas_lights', goal: 4200, baseSpeed: 4.8, maxSpeed: 6.9, fill: [3, 4], mover: 0.34,
     types: ['tracksuit_lad', 'tracksuit_lad', 'nightout_crew', 'nightout_crew', 'santa_claus', 'gaa_pub_fan'] },
   { id: 14, name: 'Arnotts Windows', theme: 'xmas_eve', goal: 4900, baseSpeed: 5.1, maxSpeed: 7.4, fill: [3, 4], mover: 0.38,
-    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'seagull_eating', 'busker_musician'] },
+    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'seagull_eating', 'busker_musician', 'horse_carriage'] },
   { id: 15, name: 'Mulled Wine Dusk', theme: 'xmas_lights', goal: 5600, baseSpeed: 5.4, maxSpeed: 7.9, fill: [3, 4], mover: 0.44,
     types: ['nightout_crew', 'tracksuit_lad', 'cafe_girl', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'seagull_fly'] },
   { id: 16, name: '12 Pubs of Xmas', theme: 'xmas_midnight', goal: 6300, baseSpeed: 5.7, maxSpeed: 8.3, fill: [3, 4], mover: 0.48,
-    types: ['nightout_crew', 'nightout_crew', 'tracksuit_lad', 'gaa_pub_fan', 'santa_claus', 'delivery_ebike', 'street_sleeper'] },
+    types: ['nightout_crew', 'nightout_crew', 'tracksuit_lad', 'gaa_pub_fan', 'santa_claus', 'delivery_ebike', 'street_sleeper', 'horse_carriage'] },
   { id: 17, name: 'Christmas Eve Rush', theme: 'xmas_snowstorm', goal: 7000, baseSpeed: 6.0, maxSpeed: 8.8, fill: [3, 4], mover: 0.54,
     types: ['dublin_shopper', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'delivery_ebike', 'busker_musician', 'seagull_fly'] },
   { id: 18, name: 'Dublin Snowstorm', theme: 'xmas_snowstorm', goal: 7700, baseSpeed: 6.3, maxSpeed: 9.2, fill: [4, 4], mover: 0.58,
@@ -2730,6 +2730,50 @@ function makeSantaClaus() {
   return g;
 }
 
+function cloneSantaSleigh(scale = 1.05) {
+  const g = new THREE.Group();
+  const gltf = assets.santaSleigh;
+  if (!gltf) {
+    // Lightweight red-and-gold procedural sleigh fallback for Ultra-Lite mode
+    const redMat = new THREE.MeshLambertMaterial({ color: 0xb91c1c });
+    const goldMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+    const brownMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 1.9), redMat);
+    body.position.set(0, 0.85, -0.7);
+    g.add(body);
+    for (const sx of [-0.65, 0.65]) {
+      const runner = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 2.2), goldMat);
+      runner.position.set(sx, 0.14, -0.7);
+      g.add(runner);
+    }
+    const deer = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.95, 1.45), brownMat);
+    deer.position.set(0, 0.9, 1.25);
+    g.add(deer);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2222 }));
+    nose.position.set(0, 1.38, 2.02);
+    g.add(nose);
+    g.scale.setScalar(scale);
+    return { root: g, mixer: null };
+  }
+  const model = SkeletonUtils.clone(gltf.scene);
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      o.frustumCulled = false;
+    }
+  });
+  model.scale.setScalar(scale);
+  g.add(model);
+  const mixer = new THREE.AnimationMixer(model);
+  for (const clip of (gltf.animations || [])) {
+    const action = mixer.clipAction(clip);
+    action.setLoop(THREE.LoopRepeat, Infinity);
+    action.play();
+  }
+  return { root: g, mixer };
+}
+
 function buildObstacleGroup(typeId) {
   const mixers = [];
   let g;
@@ -2778,8 +2822,18 @@ function buildObstacleGroup(typeId) {
     isSkinned = h.isSkinned;
     if (h.mixer) mixers.push(h.mixer);
   } else if (typeId === 'horse_carriage') {
-    g = cloneCast('horse_carriage', 0.96);
-    attachContactShadow(g, 1.05, 1.9, 0.5);
+    if (xmas) {
+      const sl = cloneSantaSleigh(1.05);
+      g = sl.root;
+      if (sl.mixer) {
+        mixers.push(sl.mixer);
+        isSkinned = true;
+      }
+      attachContactShadow(g, 1.1, 2.2, 0.45);
+    } else {
+      g = cloneCast('horse_carriage', 0.96);
+      attachContactShadow(g, 1.05, 1.9, 0.5);
+    }
   } else if (typeId === 'horse_poop') {
     g = cloneCast('horse_poop', 1.15);
     attachContactShadow(g, 0.48, 0.48, 0.35, 0.012);
@@ -3046,11 +3100,14 @@ function damagePlayer(obstacleId = null) {
   duckStreak = 0;
   shakeTime = 0.28;
   flashRed = 0.7;
+  const isXmasSleigh = isChristmasMode() && obstacleId === 'horse_carriage';
   const hitType = obstacleId ? OBSTACLE_TYPES[obstacleId] : null;
-  const quip = (hitType && hitType.quote) ? hitType.quote : HIT_QUIPS[Math.floor(Math.random() * HIT_QUIPS.length)];
+  const quip = isXmasSleigh
+    ? '"🛷 HO HO HO! MIND THE SLEIGH!"'
+    : ((hitType && hitType.quote) ? hitType.quote : HIT_QUIPS[Math.floor(Math.random() * HIT_QUIPS.length)]);
   addPopup(quip, new THREE.Vector3(player.x, 2.0, 0), '#ff6b6b', true);
   if (obstacleId && typeof Audio.sfxHitByObstacle === 'function') {
-    Audio.sfxHitByObstacle(obstacleId);
+    Audio.sfxHitByObstacle(isXmasSleigh ? 'santa_claus' : obstacleId);
   } else {
     Audio.sfxHit();
   }
@@ -3950,6 +4007,8 @@ async function preloadRemainingHumans() {
       }
     }));
   }
+  const sleighGltf = await loadGLTF('assets/cast/santa_sleigh.glb?v=xmas1');
+  if (sleighGltf) assets.santaSleigh = sleighGltf;
 }
 
 async function boot() {
