@@ -713,6 +713,12 @@ window.HSD.Audio = (function () {
         noiseBurst(0.16, 0.18, 0, 800);
         tone(1820, 1790, 0.14, 'sine', 0.14, 0.02);
         tone(1820, 1790, 0.14, 'sine', 0.14, 0.13);
+      } else if (typeId === 'street_sweeper') {
+        // Heavy metallic crunch + Dublin sweeper reversing BEEP-BEEP!
+        tone(95, 40, 0.28, 'sawtooth', 0.24);
+        noiseBurst(0.18, 0.20, 0, 500);
+        tone(880, 880, 0.14, 'square', 0.12, 0.02);
+        tone(880, 880, 0.14, 'square', 0.12, 0.20);
       } else if (typeId === 'horse_carriage') {
         // Horse whinny + heavy wooden thud
         tone(540, 790, 0.13, 'sawtooth', 0.11);

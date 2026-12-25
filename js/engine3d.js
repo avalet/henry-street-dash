@@ -574,7 +574,7 @@ const LEVELS = [
   { id: 1, name: '7:00 AM Early Morning', theme: 'early_morning', goal: 1400, baseSpeed: 3.4, maxSpeed: 5.0, fill: [2, 2], mover: 0.08,
     types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl'] },
   { id: 2, name: '9:00 AM Commute', theme: 'morning_commute', goal: 1750, baseSpeed: 3.8, maxSpeed: 5.6, fill: [2, 3], mover: 0.16,
-    types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl', 'tracksuit_lad'] },
+    types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl', 'tracksuit_lad', 'street_sweeper'] },
   { id: 3, name: '12:00 PM Midday', theme: 'midday', goal: 2100, baseSpeed: 4.1, maxSpeed: 6.1, fill: [2, 3], mover: 0.22,
     types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'seagull_eating'] },
   { id: 4, name: '2:30 PM Afternoon', theme: 'afternoon', goal: 2450, baseSpeed: 4.4, maxSpeed: 6.6, fill: [3, 3], mover: 0.28,
@@ -582,15 +582,15 @@ const LEVELS = [
   { id: 5, name: '5:00 PM Golden Hour', theme: 'golden_hour', goal: 2800, baseSpeed: 4.7, maxSpeed: 7.0, fill: [3, 4], mover: 0.34,
     types: ['dublin_shopper', 'cafe_girl', 'busker_musician', 'gaa_pub_fan', 'seagull_eating', 'seagull_fly'] },
   { id: 6, name: '6:30 PM Rainy Dusk', theme: 'rainy_dusk', goal: 3150, baseSpeed: 5.0, maxSpeed: 7.5, fill: [3, 4], mover: 0.40,
-    types: ['dublin_shopper', 'cafe_girl', 'delivery_ebike', 'delivery_ebike', 'tracksuit_lad', 'seagull_fly'] },
+    types: ['dublin_shopper', 'cafe_girl', 'delivery_ebike', 'delivery_ebike', 'tracksuit_lad', 'seagull_fly', 'street_sweeper'] },
   { id: 7, name: '8:00 PM Twilight', theme: 'twilight', goal: 3500, baseSpeed: 5.3, maxSpeed: 8.0, fill: [3, 4], mover: 0.45,
     types: ['nightout_crew', 'nightout_crew', 'tracksuit_lad', 'delivery_ebike', 'seagull_fly', 'cafe_girl'] },
   { id: 8, name: '10:00 PM Late Evening', theme: 'late_evening', goal: 3850, baseSpeed: 5.6, maxSpeed: 8.4, fill: [3, 4], mover: 0.50,
-    types: ['dublin_shopper', 'cafe_girl', 'busker_musician', 'gaa_pub_fan', 'nightout_crew', 'street_sleeper', 'seagull_fly'] },
+    types: ['dublin_shopper', 'cafe_girl', 'busker_musician', 'gaa_pub_fan', 'nightout_crew', 'street_sleeper', 'seagull_fly', 'street_sweeper'] },
   { id: 9, name: '12:00 AM Midnight', theme: 'midnight', goal: 4200, baseSpeed: 6.0, maxSpeed: 8.9, fill: [3, 4], mover: 0.56,
-    types: ['nightout_crew', 'delivery_ebike', 'gaa_pub_fan', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_fly'] },
+    types: ['nightout_crew', 'delivery_ebike', 'gaa_pub_fan', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_fly', 'street_sweeper'] },
   { id: 10, name: '2:00 AM After-Hours', theme: 'after_hours', goal: 4800, baseSpeed: 6.4, maxSpeed: 9.6, fill: [4, 4], mover: 0.65,
-    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'nightout_crew', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly'] },
+    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'nightout_crew', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly', 'street_sweeper'] },
   // --- Levels 11–20: Christmas on Henry Street (2× longer!) ---
   { id: 11, name: 'Christmas Morning', theme: 'xmas_day', goal: 2800, baseSpeed: 4.0, maxSpeed: 5.8, fill: [2, 3], mover: 0.22,
     types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus'] },
@@ -601,17 +601,17 @@ const LEVELS = [
   { id: 14, name: 'Arnotts Windows', theme: 'xmas_eve', goal: 4900, baseSpeed: 5.1, maxSpeed: 7.4, fill: [3, 4], mover: 0.38,
     types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'seagull_eating', 'busker_musician', 'horse_carriage'] },
   { id: 15, name: 'Mulled Wine Dusk', theme: 'xmas_lights', goal: 5600, baseSpeed: 5.4, maxSpeed: 7.9, fill: [3, 4], mover: 0.44,
-    types: ['nightout_crew', 'tracksuit_lad', 'cafe_girl', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'seagull_fly'] },
+    types: ['nightout_crew', 'tracksuit_lad', 'cafe_girl', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'seagull_fly', 'street_sweeper'] },
   { id: 16, name: '12 Pubs of Xmas', theme: 'xmas_midnight', goal: 6300, baseSpeed: 5.7, maxSpeed: 8.3, fill: [3, 4], mover: 0.48,
     types: ['nightout_crew', 'nightout_crew', 'tracksuit_lad', 'gaa_pub_fan', 'santa_claus', 'delivery_ebike', 'street_sleeper', 'horse_carriage'] },
   { id: 17, name: 'Christmas Eve Rush', theme: 'xmas_snowstorm', goal: 7000, baseSpeed: 6.0, maxSpeed: 8.8, fill: [3, 4], mover: 0.54,
-    types: ['dublin_shopper', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'delivery_ebike', 'busker_musician', 'seagull_fly'] },
+    types: ['dublin_shopper', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'delivery_ebike', 'busker_musician', 'seagull_fly', 'street_sweeper'] },
   { id: 18, name: 'Dublin Snowstorm', theme: 'xmas_snowstorm', goal: 7700, baseSpeed: 6.3, maxSpeed: 9.2, fill: [4, 4], mover: 0.58,
     types: ['tracksuit_lad', 'nightout_crew', 'santa_claus', 'delivery_ebike', 'horse_carriage', 'horse_poop', 'seagull_fly'] },
   { id: 19, name: 'Sleigh Bell Chaos', theme: 'xmas_midnight', goal: 8400, baseSpeed: 6.6, maxSpeed: 9.6, fill: [4, 4], mover: 0.62,
-    types: ['tracksuit_lad', 'nightout_crew', 'santa_claus', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'horse_carriage', 'horse_poop', 'busker_musician'] },
+    types: ['tracksuit_lad', 'nightout_crew', 'santa_claus', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'horse_carriage', 'horse_poop', 'busker_musician', 'street_sweeper'] },
   { id: 20, name: 'Christmas Miracle', theme: 'xmas_lights', goal: 9600, baseSpeed: 7.0, maxSpeed: 10.2, fill: [4, 4], mover: 0.68,
-    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly'] }
+    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly', 'street_sweeper'] }
 ];
 
 function applyStreetTheme(themeId) {
@@ -1784,6 +1784,7 @@ const OBSTACLE_TYPES = {
   busker_musician: { id: 'busker_musician', quote: '"♪ GALWAY GIRL ♪"', kind: 'punchable', badgeColor: '#38bdf8', mover: false },
   street_sleeper: { id: 'street_sleeper', quote: '"ANY SPARE CHANGE?"', kind: 'low', badgeColor: '#a78bfa', outerOnly: true, mover: false },
   horse_carriage: { id: 'horse_carriage', quote: '"HORSE OUTSIDE!"', kind: 'carriage', badgeColor: '#d97706', span: 2, mover: false },
+  street_sweeper: { id: 'street_sweeper', quote: '"BEEP BEEP! MIND THE SWEEPER!"', kind: 'vehicle', badgeColor: '#f59e0b', span: 2, mover: false },
   horse_poop: { id: 'horse_poop', quote: '"MIND THE POOP!"', kind: 'low', badgeColor: '#92400e', mover: false },
   seagull_eating: { id: 'seagull_eating', quote: '"GIMME A CHIP!"', kind: 'low', badgeColor: '#f8fafc', mover: false },
   seagull_fly: { id: 'seagull_fly', quote: '"GIMME THAT ROLL!"', kind: 'high', badgeColor: '#e2e8f0', mover: false }
@@ -1801,6 +1802,7 @@ const INTRO_SCHEDULE = [
   { at: 78, id: 'busker_musician', types: ['busker_musician'], name: 'Henry St Busker', action: 'WEAVE / PUNCH (F)', desc: 'Strumming guitar with amp & coin case — go around!' },
   { at: 110, id: 'gaa_pub_fan', types: ['gaa_pub_fan'], name: 'Mayo GAA Fan', action: 'WEAVE / PUNCH (F)', desc: 'Green & red on Henry Street — Mayo for Sam! May sway sideways.' },
   { at: 145, id: 'delivery_ebike', types: ['delivery_ebike'], name: 'Deliveroo E-Bike', action: 'DODGE / PUNCH (F)', desc: 'Black rain suit, hood & mask — fast & weaving!' },
+  { at: 160, id: 'street_sweeper', types: ['street_sweeper'], name: 'Dublin Street Sweeper', action: 'WEAVE 2 LANES • NO PUNCH', desc: 'Blocks 2 lanes and is too heavy to punch — steer clear!' },
   { at: 180, id: 'seagull_fly', types: ['seagull_fly'], name: 'Dive-Bombing Seagull', action: 'DUCK (↓) / PUNCH (F)', desc: 'Swooping at head height after your pints!' },
   { at: 215, id: 'nightout_crew', types: ['nightout_crew'], name: 'Dublin Night-Out Crew', action: 'WEAVE / PUNCH (F)', desc: 'Unpredictable movers on Henry Street!' },
   { at: 255, id: 'street_sleeper', types: ['street_sleeper'], name: 'Street Sleeper', action: 'OUTER LANES • JUMP', desc: 'Resting along the kerb — keep left/right clear or hop.' },
@@ -2774,6 +2776,47 @@ function cloneSantaSleigh(scale = 1.05) {
   return { root: g, mixer };
 }
 
+function cloneStreetSweeper(scale = 1.28) {
+  const g = new THREE.Group();
+  const gltf = assets.streetSweeper;
+  if (!gltf) {
+    // Low-poly yellow/white Dublin City Council sweeper fallback for Ultra-Lite mode
+    const bodyMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+    const cabMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+    const brushMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.35, 2.2), bodyMat);
+    body.position.set(0, 0.95, -0.55);
+    g.add(body);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.15, 1.05), cabMat);
+    cab.position.set(0, 1.1, 0.95);
+    g.add(cab);
+    for (const bx of [-0.58, 0.58]) {
+      const brush = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.14, 12), brushMat);
+      brush.position.set(bx, 0.14, 1.55);
+      g.add(brush);
+    }
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff8800 }));
+    beacon.position.set(0, 1.82, 0.95);
+    g.add(beacon);
+    g.scale.setScalar(scale);
+    return g;
+  }
+  const model = SkeletonUtils.clone(gltf.scene);
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      o.frustumCulled = false;
+    }
+  });
+  model.scale.setScalar(scale);
+  g.add(model);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff8800 }));
+  beacon.position.set(0, 2.02 * scale, 0.72 * scale);
+  g.add(beacon);
+  return g;
+}
+
 function buildObstacleGroup(typeId) {
   const mixers = [];
   let g;
@@ -2821,6 +2864,9 @@ function buildObstacleGroup(typeId) {
     g = h.root;
     isSkinned = h.isSkinned;
     if (h.mixer) mixers.push(h.mixer);
+  } else if (typeId === 'street_sweeper') {
+    g = cloneStreetSweeper(1.28);
+    attachContactShadow(g, 1.1, 2.2, 0.5);
   } else if (typeId === 'horse_carriage') {
     if (xmas) {
       const sl = cloneSantaSleigh(1.05);
@@ -2948,6 +2994,14 @@ function spawnWave(zOverride = SPAWN_Z, forcedOpenLane = null, forcePint = false
         used.add(b);
         addObstacleAt('horse_poop', Math.random() < 0.5 ? a : b, zOverride + 5.8, null, false);
       }
+    } else if (scType === 'street_sweeper') {
+      const pairs = [[-2, -1], [-1, 0], [0, 1], [1, 2]].filter(([a, b]) => freeLanes.includes(a) && freeLanes.includes(b));
+      if (pairs.length > 0) {
+        const [a, b] = pairs[Math.floor(Math.random() * pairs.length)];
+        addObstacleAt('street_sweeper', (a + b) / 2, zOverride, [a, b], false);
+        used.add(a);
+        used.add(b);
+      }
     } else if (scType === 'street_sleeper') {
       const outer = [-2, 2].filter((l) => freeLanes.includes(l));
       if (outer.length > 0) {
@@ -2959,6 +3013,19 @@ function spawnWave(zOverride = SPAWN_Z, forcedOpenLane = null, forcePint = false
       const l = freeLanes[Math.floor(Math.random() * freeLanes.length)];
       addObstacleAt(scType, l, zOverride, [l], OBSTACLE_TYPES[scType].mover);
       used.add(l);
+    }
+  }
+
+  // Rare 2-lane Dublin Street Sweeper (un-punchable!)
+  if (unlockedTypes.has('street_sweeper') && used.size === 0) {
+    const sweeperPairs = [
+      [-2, -1], [-1, 0], [0, 1], [1, 2]
+    ].filter(([a, b]) => freeLanes.includes(a) && freeLanes.includes(b));
+    if (sweeperPairs.length > 0 && Math.random() < 0.09 && targetFill >= 2) {
+      const [a, b] = sweeperPairs[Math.floor(Math.random() * sweeperPairs.length)];
+      addObstacleAt('street_sweeper', (a + b) / 2, zOverride, [a, b], false);
+      used.add(a);
+      used.add(b);
     }
   }
 
@@ -2988,7 +3055,7 @@ function spawnWave(zOverride = SPAWN_Z, forcedOpenLane = null, forcePint = false
   }
 
   const normalPool = Array.from(unlockedTypes).filter(
-    (t) => t !== 'horse_carriage' && t !== 'street_sleeper'
+    (t) => t !== 'horse_carriage' && t !== 'street_sweeper' && t !== 'street_sleeper'
   );
 
   // Fill remaining Tetris slots from unlocked cast only
@@ -3047,7 +3114,7 @@ function knock(target, side) {
 
 function checkPunchHits(fromRush) {
   for (const ob of obstacles) {
-    if (ob.knocked || ob.type.id === 'horse_carriage' || ob.type.id === 'horse_poop') continue;
+    if (ob.knocked || ob.type.id === 'horse_carriage' || ob.type.id === 'street_sweeper' || ob.type.id === 'horse_poop') continue;
     const laneDist = Math.abs(ob.lane - player.lane);
     if (laneDist < 0.72 && ob.z > -4.2 && ob.z < 1.2) {
       if (fromRush || ob.type.kind === 'punchable' || ob.type.id === 'seagull_fly' || ob.type.id === 'seagull_eating') {
@@ -3471,6 +3538,7 @@ function update(dt) {
 
     const extraSpeed = ob.type.id === 'seagull_fly' ? 3.5
       : ob.type.id === 'delivery_ebike' ? 2.4
+      : ob.type.id === 'street_sweeper' ? 0.8
       : ob.type.id === 'horse_carriage' ? 0.6
       : (ob.type.kind === 'low' ? 0 : 0.7);
     ob.z += dz + extraSpeed * dt;
@@ -3482,6 +3550,8 @@ function update(dt) {
       ob.group.rotation.z = Math.sin(time * 3 + ob.phase) * 0.14;
     } else if (ob.type.id === 'seagull_eating') {
       ob.group.rotation.x = Math.max(0, Math.sin(time * 8 + ob.phase)) * 0.16;
+    } else if (ob.type.id === 'street_sweeper') {
+      ob.group.position.y = Math.abs(Math.sin(time * 24 + ob.phase)) * 0.015;
     } else if (ob.type.id === 'horse_carriage') {
       ob.group.position.y = Math.abs(Math.sin(time * 6 + ob.phase)) * 0.04;
     } else if (ob.isSkinned || ob.type.id === 'street_sleeper' || ob.type.id === 'horse_poop') {
@@ -3561,10 +3631,11 @@ function update(dt) {
       }
     }
 
-    // Collision check (carriage blocks 2 lanes cleanly)
-    const halfWidth = ob.type.id === 'horse_carriage' ? 1.05 : 0.48;
-    const zMin = ob.type.id === 'horse_carriage' ? -2.2 : -0.85;
-    const zMax = ob.type.id === 'horse_carriage' ? 2.1 : 0.75;
+    // Collision check (carriage & street sweeper block 2 lanes cleanly)
+    const isTwoLane = ob.type.id === 'horse_carriage' || ob.type.id === 'street_sweeper';
+    const halfWidth = isTwoLane ? 1.05 : 0.48;
+    const zMin = isTwoLane ? -2.2 : -0.85;
+    const zMax = isTwoLane ? 2.1 : 0.75;
     if (!ob.hit && ob.z > zMin && ob.z < zMax && Math.abs(ob.lane - player.lane) < halfWidth) {
       const avoidedHigh = ob.type.kind === 'high' && player.duckTimer > 0;
       const avoidedLow = ob.type.kind === 'low' && player.y > 0.65;
@@ -4009,6 +4080,8 @@ async function preloadRemainingHumans() {
   }
   const sleighGltf = await loadGLTF('assets/cast/santa_sleigh.glb?v=xmas1');
   if (sleighGltf) assets.santaSleigh = sleighGltf;
+  const sweeperGltf = await loadGLTF('assets/cast/street_sweeper.glb?v=swp1');
+  if (sweeperGltf) assets.streetSweeper = sweeperGltf;
 }
 
 async function boot() {
