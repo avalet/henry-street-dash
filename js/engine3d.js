@@ -572,13 +572,13 @@ const STREET_THEMES = {
 //   Levels 11–20: Christmas Edition — 2× Longer! (2,800 m -> 9,600 m, Santa, Christmas Jumpers, Party Dresses, Lights & Xmas DnB!)
 const LEVELS = [
   { id: 1, name: '7:00 AM Early Morning', theme: 'early_morning', goal: 1400, baseSpeed: 3.4, maxSpeed: 5.0, fill: [2, 2], mover: 0.08,
-    types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl'] },
+    types: ['dublin_shopper', 'two_shoppers', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl'] },
   { id: 2, name: '9:00 AM Commute', theme: 'morning_commute', goal: 1750, baseSpeed: 3.8, maxSpeed: 5.6, fill: [2, 3], mover: 0.16,
-    types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl', 'tracksuit_lad', 'street_sweeper'] },
+    types: ['dublin_shopper', 'two_shoppers', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl', 'tracksuit_lad', 'street_sweeper'] },
   { id: 3, name: '12:00 PM Midday', theme: 'midday', goal: 2100, baseSpeed: 4.1, maxSpeed: 6.1, fill: [2, 3], mover: 0.22,
     types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'seagull_eating'] },
   { id: 4, name: '2:30 PM Afternoon', theme: 'afternoon', goal: 2450, baseSpeed: 4.4, maxSpeed: 6.6, fill: [3, 3], mover: 0.28,
-    types: ['dublin_shopper', 'dublin_shopper', 'cafe_girl', 'busker_musician', 'tracksuit_lad', 'pedestrian_diverse'] },
+    types: ['dublin_shopper', 'two_shoppers', 'cafe_girl', 'busker_musician', 'tracksuit_lad', 'pedestrian_diverse'] },
   { id: 5, name: '5:00 PM Golden Hour', theme: 'golden_hour', goal: 2800, baseSpeed: 4.7, maxSpeed: 7.0, fill: [3, 4], mover: 0.34,
     types: ['dublin_shopper', 'cafe_girl', 'busker_musician', 'gaa_pub_fan', 'seagull_eating', 'seagull_fly'] },
   { id: 6, name: '6:30 PM Rainy Dusk', theme: 'rainy_dusk', goal: 3150, baseSpeed: 5.0, maxSpeed: 7.5, fill: [3, 4], mover: 0.40,
@@ -586,32 +586,32 @@ const LEVELS = [
   { id: 7, name: '8:00 PM Twilight', theme: 'twilight', goal: 3500, baseSpeed: 5.3, maxSpeed: 8.0, fill: [3, 4], mover: 0.45,
     types: ['nightout_crew', 'nightout_crew', 'tracksuit_lad', 'delivery_ebike', 'seagull_fly', 'cafe_girl'] },
   { id: 8, name: '10:00 PM Late Evening', theme: 'late_evening', goal: 3850, baseSpeed: 5.6, maxSpeed: 8.4, fill: [3, 4], mover: 0.50,
-    types: ['dublin_shopper', 'cafe_girl', 'busker_musician', 'gaa_pub_fan', 'nightout_crew', 'street_sleeper', 'seagull_fly', 'street_sweeper'] },
+    types: ['dublin_shopper', 'two_shoppers', 'cafe_girl', 'busker_musician', 'gaa_pub_fan', 'nightout_crew', 'street_sleeper', 'seagull_fly', 'street_sweeper'] },
   { id: 9, name: '12:00 AM Midnight', theme: 'midnight', goal: 4200, baseSpeed: 6.0, maxSpeed: 8.9, fill: [3, 4], mover: 0.56,
     types: ['nightout_crew', 'delivery_ebike', 'gaa_pub_fan', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_fly', 'street_sweeper'] },
   { id: 10, name: '2:00 AM After-Hours', theme: 'after_hours', goal: 4800, baseSpeed: 6.4, maxSpeed: 9.6, fill: [4, 4], mover: 0.65,
-    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'nightout_crew', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly', 'street_sweeper'] },
+    types: ['dublin_shopper', 'two_shoppers', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'nightout_crew', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly', 'street_sweeper'] },
   // --- Levels 11–20: Christmas on Henry Street (2× longer!) ---
   { id: 11, name: 'Christmas Morning', theme: 'xmas_day', goal: 2800, baseSpeed: 4.0, maxSpeed: 5.8, fill: [2, 3], mover: 0.22,
-    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus'] },
+    types: ['dublin_shopper', 'two_shoppers', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus'] },
   { id: 12, name: 'Christmas Dusk', theme: 'xmas_eve', goal: 3500, baseSpeed: 4.4, maxSpeed: 6.4, fill: [3, 3], mover: 0.28,
     types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'busker_musician', 'horse_carriage'] },
   { id: 13, name: 'Henry St Lights', theme: 'xmas_lights', goal: 4200, baseSpeed: 4.8, maxSpeed: 6.9, fill: [3, 4], mover: 0.34,
     types: ['tracksuit_lad', 'tracksuit_lad', 'nightout_crew', 'nightout_crew', 'santa_claus', 'gaa_pub_fan'] },
   { id: 14, name: 'Arnotts Windows', theme: 'xmas_eve', goal: 4900, baseSpeed: 5.1, maxSpeed: 7.4, fill: [3, 4], mover: 0.38,
-    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'seagull_eating', 'busker_musician', 'horse_carriage'] },
+    types: ['dublin_shopper', 'two_shoppers', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'seagull_eating', 'busker_musician', 'horse_carriage'] },
   { id: 15, name: 'Mulled Wine Dusk', theme: 'xmas_lights', goal: 5600, baseSpeed: 5.4, maxSpeed: 7.9, fill: [3, 4], mover: 0.44,
     types: ['nightout_crew', 'tracksuit_lad', 'cafe_girl', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'seagull_fly', 'street_sweeper'] },
   { id: 16, name: '12 Pubs of Xmas', theme: 'xmas_midnight', goal: 6300, baseSpeed: 5.7, maxSpeed: 8.3, fill: [3, 4], mover: 0.48,
     types: ['nightout_crew', 'nightout_crew', 'tracksuit_lad', 'gaa_pub_fan', 'santa_claus', 'delivery_ebike', 'street_sleeper', 'horse_carriage'] },
   { id: 17, name: 'Christmas Eve Rush', theme: 'xmas_snowstorm', goal: 7000, baseSpeed: 6.0, maxSpeed: 8.8, fill: [3, 4], mover: 0.54,
-    types: ['dublin_shopper', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'delivery_ebike', 'busker_musician', 'seagull_fly', 'street_sweeper'] },
+    types: ['dublin_shopper', 'two_shoppers', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'delivery_ebike', 'busker_musician', 'seagull_fly', 'street_sweeper'] },
   { id: 18, name: 'Dublin Snowstorm', theme: 'xmas_snowstorm', goal: 7700, baseSpeed: 6.3, maxSpeed: 9.2, fill: [4, 4], mover: 0.58,
     types: ['tracksuit_lad', 'nightout_crew', 'santa_claus', 'delivery_ebike', 'horse_carriage', 'horse_poop', 'seagull_fly'] },
   { id: 19, name: 'Sleigh Bell Chaos', theme: 'xmas_midnight', goal: 8400, baseSpeed: 6.6, maxSpeed: 9.6, fill: [4, 4], mover: 0.62,
     types: ['tracksuit_lad', 'nightout_crew', 'santa_claus', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'horse_carriage', 'horse_poop', 'busker_musician', 'street_sweeper'] },
   { id: 20, name: 'Christmas Miracle', theme: 'xmas_lights', goal: 9600, baseSpeed: 7.0, maxSpeed: 10.2, fill: [4, 4], mover: 0.68,
-    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly', 'street_sweeper'] }
+    types: ['dublin_shopper', 'two_shoppers', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly', 'street_sweeper'] }
 ];
 
 function applyStreetTheme(themeId) {
@@ -1782,6 +1782,7 @@ const OBSTACLE_TYPES = {
   pedestrian_elder: { id: 'pedestrian_elder', quote: '"MIND YERSELF!"', kind: 'punchable', badgeColor: '#d6a56b', mover: false },
   pedestrian_diverse: { id: 'pedestrian_diverse', quote: '"OH EXCUSE ME!"', kind: 'punchable', badgeColor: '#f59e0b', mover: false },
   dublin_shopper: { id: 'dublin_shopper', quote: '"ONLY WENT IN FOR SOCKS!"', kind: 'punchable', badgeColor: '#0284c7', mover: false },
+  two_shoppers: { id: 'two_shoppers', quote: '"BARGAIN IN PENNEYS!"', kind: 'punchable', badgeColor: '#0ea5e9', mover: false },
   cafe_girl: { id: 'cafe_girl', quote: '"MIND ME FLAT WHITE!"', kind: 'punchable', badgeColor: '#d97706', mover: true },
   tracksuit_lad: { id: 'tracksuit_lad', quote: '"YUP BRO!"', kind: 'punchable', badgeColor: '#94a3b8', mover: true },
   gaa_pub_fan: { id: 'gaa_pub_fan', quote: '"MAYO FOR SAM!"', kind: 'punchable', badgeColor: '#dc2626', mover: true },
@@ -1802,7 +1803,7 @@ const HIT_QUIPS = ['ME ROLL!!', 'WATCH IT PAL!', 'AWRIGHT?!', 'OI, CAREFUL!'];
 
 // Progressive introduction schedule (so players have time to learn each character!)
 const INTRO_SCHEDULE = [
-  { at: 0, id: 'shoppers', types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse'], name: 'Henry St Shoppers', action: 'WEAVE / PUNCH (F)', desc: 'Loaded with Penneys bags — weave into open gaps or shove past (F).' },
+  { at: 0, id: 'shoppers', types: ['dublin_shopper', 'two_shoppers', 'pedestrian_elder', 'pedestrian_diverse'], name: 'Henry St Shoppers', action: 'WEAVE / PUNCH (F)', desc: 'Loaded with Penneys bags — weave into open gaps or shove past (F).' },
   { at: 12, id: 'cafe_girl', types: ['cafe_girl'], name: 'Henry St Café Girl', action: 'MAY SIDESTEP • PUNCH (F)', desc: 'Dashing out for a flat white — weave past or shove (F)!' },
   { at: 22, id: 'tracksuit_lad', types: ['tracksuit_lad'], name: 'Irish Yup Bros Crew', action: 'MAY SIDESTEP • PUNCH (F)', desc: 'Grey Nike Tech Fleece tracksuits & fluffy fades — whole crew walking together!' },
   { at: 50, id: 'seagull_eating', types: ['seagull_eating'], name: 'Chip-Eating Seagull', action: 'JUMP (↑ / SPACE)', desc: 'Pecking chips on the pavement — leap right over.' },
@@ -1817,7 +1818,7 @@ const INTRO_SCHEDULE = [
 ];
 
 const shownIntros = new Set();
-let unlockedTypes = new Set(['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse']);
+let unlockedTypes = new Set(['dublin_shopper', 'two_shoppers', 'pedestrian_elder', 'pedestrian_diverse']);
 let pendingShowcase = null;
 let bannerTimer = 0;
 
@@ -2281,7 +2282,7 @@ function resetGame() {
   shownIntros.clear();
   unlockedTypes = gameMode === 'levels'
     ? new Set(currentLevel.types)
-    : new Set(['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse']);
+    : new Set(['dublin_shopper', 'two_shoppers', 'pedestrian_elder', 'pedestrian_diverse']);
   pendingShowcase = null;
   bannerTimer = 0;
   if (encBanner) encBanner.classList.remove('visible');
@@ -2337,7 +2338,7 @@ function resetGame() {
     playerGroup.visible = false;
     luasMesh.visible = true;
     // Luas runs on the perpendicular tracks at z = +3.4 (between camera and player at z = 0!)
-    luasMesh.position.set(34, 0, 3.4);
+    luasMesh.position.set(46, 0, 3.4);
   } else {
     state = 'playing';
     playerGroup.visible = true;
@@ -2509,6 +2510,7 @@ const HUMAN_OBSTACLE_CLIPS = {
   pedestrian_elder: 'Walk',
   pedestrian_diverse: 'Walk',
   dublin_shopper: 'Walk',
+  two_shoppers: 'Walk',
   cafe_girl: 'Walk',
   tracksuit_lad: 'Walk',
   yup_bro_mate: 'Walk',
@@ -2838,8 +2840,8 @@ function cloneHorseCarriage(scale = 0.96) {
   return g;
 }
 
-function cloneThreeYupBros(scale = 1.0) {
-  const gltf = assets.humans.three_yup_bros;
+function cloneThreeYupBros(scale = 1.0, key = 'three_yup_bros') {
+  const gltf = assets.humans[key];
   const g = new THREE.Group();
   const model = SkeletonUtils.clone(gltf.scene);
   model.traverse((o) => {
@@ -2894,9 +2896,14 @@ function buildObstacleGroup(typeId) {
     g.add(s.root);
     if (s.mixer) mixers.push(s.mixer);
   } else if (typeId === 'tracksuit_lad') {
-    // New Three Irish Yup Bros trio (Cian, Darragh & Tadhg) with staggered Walk animations!
-    if (assets.humans.three_yup_bros) {
-      const trio = cloneThreeYupBros(1.0);
+    // New Three Irish Yup Bros trio (Cian, Darragh & Tadhg) — dedicated Christmas Jumpers GLB on Christmas levels!
+    if (xmas && assets.humans.three_yup_bros_xmas) {
+      const trio = cloneThreeYupBros(1.0, 'three_yup_bros_xmas');
+      g = trio.root;
+      isSkinned = trio.isSkinned;
+      if (trio.mixer) mixers.push(trio.mixer);
+    } else if (assets.humans.three_yup_bros) {
+      const trio = cloneThreeYupBros(1.0, 'three_yup_bros');
       g = trio.root;
       isSkinned = trio.isSkinned;
       if (trio.mixer) mixers.push(trio.mixer);
@@ -2958,8 +2965,8 @@ function buildObstacleGroup(typeId) {
     g = cloneCast('seagull_eating', 1.15);
     attachContactShadow(g, 0.46, 0.52, 0.35, 0.012);
   } else if (typeId === 'street_sleeper') {
-    g = cloneCast('street_sleeper', 1.0);
-    attachContactShadow(g, 0.62, 1.05, 0.45, 0.012);
+    g = cloneCast('street_sleeper', 0.74);
+    attachContactShadow(g, 0.72, 0.36, 0.45, 0.012);
   } else {
     g = cloneCast(typeId, 1.0);
   }
@@ -3330,7 +3337,7 @@ function update(dt) {
     if (introTime < 2.1) {
       const t = introTime / 2.1;
       const easeOut = 1 - Math.pow(1 - t, 3);
-      luasMesh.position.x = 34 * (1 - easeOut);
+      luasMesh.position.x = 46 * (1 - easeOut);
       const panEase = t * t * (3 - 2 * t);
       camera.fov += (rig.fov - camera.fov) * Math.min(1, dt * 4);
       camera.updateProjectionMatrix();
@@ -3367,7 +3374,7 @@ function update(dt) {
       }
       const t = (introTime - 3.0) / 1.9;
       const easeIn = t * t * t;
-      luasMesh.position.x = -38 * easeIn;
+      luasMesh.position.x = -52 * easeIn;
 
       const camEase = t * t * (3 - 2 * t);
       camera.fov += (rig.fov - camera.fov) * Math.min(1, dt * 6);
@@ -4120,6 +4127,7 @@ const PROP_CAST_KEYS = [
 const INITIAL_HUMAN_KEYS = [
   'player_dublin',
   'dublin_shopper',
+  'two_shoppers',
   'cafe_girl',
   'pedestrian_elder',
   'pedestrian_diverse',
@@ -4131,14 +4139,15 @@ const LAZY_HUMAN_KEYS = [
   'gaa_pub_fan',
   'delivery_ebike',
   'nightout_crew',
-  'santa_claus'
+  'santa_claus',
+  'three_yup_bros_xmas'
 ];
 
 async function preloadRemainingHumans() {
   for (let i = 0; i < LAZY_HUMAN_KEYS.length; i += 3) {
     const batch = LAZY_HUMAN_KEYS.slice(i, i + 3);
     await Promise.all(batch.map(async (key) => {
-      const gltf = await loadGLTF(`assets/humans/${key}.glb?v=mayo2`);
+      const gltf = await loadGLTF(`assets/humans/${key}.glb?v=xmas3`);
       if (gltf) {
         assets.humans[key] = gltf;
         if (key.startsWith('crowd_') && (!LOW || crowd.length < 7)) {
@@ -4178,14 +4187,14 @@ async function boot() {
       loadGLTF('assets/models/spire.glb'),
       loadGLTF('assets/models/guinness_pint.glb'),
       loadGLTF('assets/models/spice_bag.glb'),
-      loadGLTF('assets/models/luas_tram.glb'),
+      loadGLTF('assets/models/luas_tram.glb?v=luas5003'),
       loadGLTF('assets/models/oconnell_intersection.glb'),
       loadGLTF('assets/models/market_stall.glb'),
       loadGLTF('assets/models/arnotts_xmas_sign.glb'),
       ...facadeKeys.map((k) => loadTex(FACADES[k].file)),
       ...facadeKeys.map((k) => loadGLTF(`assets/models/facade_3d_${k}.glb`)),
-      ...PROP_CAST_KEYS.map((k) => loadGLTF(`assets/cast/${k}.glb`)),
-      ...INITIAL_HUMAN_KEYS.map((k) => loadGLTF(`assets/humans/${k}.glb?v=walk3`))
+      ...PROP_CAST_KEYS.map((k) => loadGLTF(`assets/cast/${k}.glb?v=sleep2`)),
+      ...INITIAL_HUMAN_KEYS.map((k) => loadGLTF(`assets/humans/${k}.glb?v=walk4`))
     ]);
 
   let idx = 0;
@@ -4281,7 +4290,12 @@ async function boot() {
   assets.stork = stork;
 
   if (luasGltf) {
-    luasMesh = prep(luasGltf);
+    const rawLuas = prep(luasGltf);
+    const luasBox = new THREE.Box3().setFromObject(rawLuas);
+    const luasPivot = new THREE.Group();
+    if (isFinite(luasBox.min.y)) rawLuas.position.y -= luasBox.min.y;
+    luasPivot.add(rawLuas);
+    luasMesh = luasPivot;
     luasMesh.visible = false;
     scene.add(luasMesh);
   }

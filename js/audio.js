@@ -739,7 +739,7 @@ window.HSD.Audio = (function () {
         if (!playVoiceClip('girl_hit_3', 0.95)) {
           playVoiceClip('girl_hit_1', 0.95);
         }
-      } else if (typeId === 'nightout_crew' || typeId === 'dublin_shopper' || typeId === 'pedestrian_diverse') {
+      } else if (typeId === 'nightout_crew' || typeId === 'dublin_shopper' || typeId === 'two_shoppers' || typeId === 'pedestrian_diverse') {
         tone(150, 52, 0.14, 'triangle', 0.12);
         const girls = ['girl_hit_1', 'girl_hit_2', 'girl_hit_4'];
         playVoiceClip(girls[Math.floor(Math.random() * girls.length)], 0.95);
