@@ -2506,6 +2506,7 @@ const HUMAN_OBSTACLE_CLIPS = {
   gaa_pub_fan: 'Walk',
   nightout_crew: 'Walk',
   delivery_ebike: 'Ride',
+  santa_claus: 'Walk',
   busker_musician: 'Strum'
 };
 
@@ -2735,7 +2736,14 @@ function buildObstacleGroup(typeId) {
   let isSkinned = false;
   const xmas = isChristmasMode();
   if (typeId === 'santa_claus') {
-    g = makeSantaClaus();
+    if (assets.humans.santa_claus) {
+      const h = cloneHuman('santa_claus', 'Walk', 1.0, 1.0);
+      g = h.root;
+      isSkinned = h.isSkinned;
+      if (h.mixer) mixers.push(h.mixer);
+    } else {
+      g = makeSantaClaus();
+    }
   } else if (typeId === 'seagull_fly') {
     const s = makeFlyingSeagull();
     s.root.position.y = 1.58;
@@ -3925,7 +3933,8 @@ const LAZY_HUMAN_KEYS = [
   'busker_musician',
   'gaa_pub_fan',
   'delivery_ebike',
-  'nightout_crew'
+  'nightout_crew',
+  'santa_claus'
 ];
 
 async function preloadRemainingHumans() {
