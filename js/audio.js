@@ -5,9 +5,64 @@ window.HSD.Audio = (function () {
   let ctx = null;
   let muted = localStorage.getItem('hsd_music_muted') === '1';
   let sfxMuted = localStorage.getItem('hsd_sfx_muted') === '1';
+  let musicTheme = 'default';
   let musicTimer = null;
   let step = 0; // 16th-note step (16 steps per bar, 32 bars = 512 steps)
   let nextNoteTime = 0;
+
+  // Lightweight local Irish voice clips (assets/sfx/*.mp3)
+  const VOICE_CLIP_NAMES = [
+    'girl_hit_1', 'girl_hit_2', 'girl_hit_3', 'girl_hit_4',
+    'lad_hit_1', 'lad_hit_2', 'santa_hit'
+  ];
+  const voiceBuffers = new Map();
+  const voicePromises = new Map();
+  let voicesPreloaded = false;
+
+  function loadVoiceClip(name) {
+    if (window.HSD && window.HSD.ULTRA_LITE) return Promise.resolve(null);
+    if (voiceBuffers.has(name)) return Promise.resolve(voiceBuffers.get(name));
+    if (voicePromises.has(name)) return voicePromises.get(name);
+    const c = ensureCtx();
+    if (!c) return Promise.resolve(null);
+    const p = fetch(`assets/sfx/${name}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((arr) => (arr ? c.decodeAudioData(arr) : null))
+      .then((buf) => {
+        if (buf) voiceBuffers.set(name, buf);
+        return buf;
+      })
+      .catch(() => null);
+    voicePromises.set(name, p);
+    return p;
+  }
+
+  function preloadVoiceClips() {
+    if (window.HSD && window.HSD.ULTRA_LITE) return;
+    if (voicesPreloaded) return;
+    voicesPreloaded = true;
+    VOICE_CLIP_NAMES.forEach((n) => loadVoiceClip(n));
+  }
+
+  function playVoiceClip(name, vol = 0.88) {
+    if (sfxMuted) return false;
+    if (window.HSD && window.HSD.ULTRA_LITE) return false;
+    const c = ensureCtx();
+    if (!c) return false;
+    const buf = voiceBuffers.get(name);
+    if (!buf) {
+      loadVoiceClip(name);
+      return false;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const g = c.createGain();
+    g.gain.setValueAtTime(vol, c.currentTime);
+    src.connect(g);
+    g.connect(c.destination);
+    src.start(c.currentTime);
+    return true;
+  }
 
   // --- MusyngKite SoundFont Sample Engine (same CDN & anchor sampling as Daw) ---
   const SOUNDFONT_CDN = 'https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/MusyngKite/';
@@ -152,6 +207,44 @@ window.HSD.Audio = (function () {
     77, 76, 74, 72, 69, 67, 65, 67,
     // Bar 8 (Dm)
     69, 72, 74, 76, 74, 0, 0, 0
+  ];
+
+  // Christmas D-Major Reel — A-Part (Jingle Bells chorus, 8 bars = 64 eighth-note slots)
+  const XMAS_REEL_A = [
+    // "Jingle bells, jingle bells"
+    78, 0, 78, 0, 78, 0, 0, 0,
+    78, 0, 78, 0, 78, 0, 0, 0,
+    // "Jingle all the way"
+    78, 0, 81, 0, 74, 0, 76, 0,
+    78, 0, 0, 0, 0, 0, 0, 0,
+    // "Oh what fun it is to ride"
+    79, 0, 79, 0, 79, 0, 79, 0,
+    79, 0, 78, 0, 78, 0, 78, 78,
+    // "In a one-horse open sleigh"
+    78, 0, 76, 0, 76, 0, 78, 0,
+    76, 0, 0, 0, 81, 0, 0, 0
+  ];
+  // Christmas D-Major Reel — B-Part (We Wish You a Merry Christmas!)
+  const XMAS_REEL_B = [
+    74, 0, 79, 0, 79, 81, 79, 78,
+    76, 0, 76, 0, 76, 0, 0, 0,
+    76, 0, 81, 0, 81, 83, 81, 79,
+    78, 0, 74, 0, 74, 0, 0, 0,
+    74, 0, 83, 0, 83, 85, 83, 81,
+    79, 0, 76, 0, 74, 74, 0, 0,
+    76, 0, 81, 0, 78, 0, 0, 0,
+    79, 0, 0, 0, 0, 0, 0, 0
+  ];
+  const XMAS_BASS_ROOTS = [38, 38, 38, 38, 31, 38, 33, 38]; // D, D, D, D, G, D, A, D
+  const XMAS_CHORD_BARS = [
+    [50, 54, 57, 62], // D
+    [50, 54, 57, 62], // D
+    [50, 54, 57, 62], // D
+    [50, 54, 57, 62], // D
+    [43, 47, 50, 55], // G
+    [50, 54, 57, 62], // D
+    [45, 49, 52, 57], // A
+    [50, 54, 57, 62]  // D
   ];
 
   // 8-bar D Dorian chord progression: Dm, C, Dm, C, Dm, G, C, Dm
@@ -407,7 +500,39 @@ window.HSD.Audio = (function () {
     });
   }
 
+  function playSleighBells(c, t, vel = 0.42) {
+    const len = Math.max(1, Math.floor(c.sampleRate * 0.085));
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const hp = c.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(6200, t);
+    hp.Q.setValueAtTime(2.6, t);
+    const g = c.createGain();
+    g.gain.setValueAtTime(vel * 0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.085);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(c.destination);
+    src.start(t);
+    // Tiny metallic shimmer ping
+    const ping = c.createOscillator();
+    const pg = c.createGain();
+    ping.type = 'sine';
+    ping.frequency.setValueAtTime(2960 + Math.random() * 280, t);
+    pg.gain.setValueAtTime(vel * 0.025, t);
+    pg.gain.exponentialRampToValueAtTime(0.0008, t + 0.06);
+    ping.connect(pg);
+    pg.connect(c.destination);
+    ping.start(t);
+    ping.stop(t + 0.07);
+  }
+
   function scheduleStep(c, s, t) {
+    const isXmas = musicTheme === 'christmas';
     const bar = Math.floor(s / 16) % TOTAL_BARS; // 0..31
     const pos = s % 16;                          // 0..15 (16th-note in bar)
     const chordIdx = bar % 8;
@@ -415,28 +540,37 @@ window.HSD.Audio = (function () {
     const isFirstDrop = bar >= 8 && bar < 16;
     const isBPart = bar >= 16 && bar < 24;
     const isFinalDrop = bar >= 24;
+    const melA = isXmas ? XMAS_REEL_A : REEL_A;
+    const melB = isXmas ? XMAS_REEL_B : REEL_B;
+    const chords = isXmas ? XMAS_CHORD_BARS : CHORD_BARS;
+    const bassRoots = isXmas ? XMAS_BASS_ROOTS : BASS_ROOTS;
 
-    // 1. Uilleann Pipe Drone (every 2 bars during Intro, B-part, and Final Drop)
-    if (pos === 0 && bar % 2 === 0 && (isIntro || isBPart || isFinalDrop)) {
+    // 0. Festive Sleigh Bells on every 8th note in Christmas mode!
+    if (isXmas && pos % 2 === 0) {
+      playSleighBells(c, t, pos % 4 === 0 ? 0.55 : 0.34);
+    }
+
+    // 1. Uilleann Pipe Drone (every 2 bars during Intro, B-part, and Final Drop — skipped in pure XMAS mode for sparkle)
+    if (!isXmas && pos === 0 && bar % 2 === 0 && (isIntro || isBPart || isFinalDrop)) {
       playPipeDrone(c, t, STEP_SEC * 32);
     }
 
-    // 2. Traditional Irish Reel Melody (on 8th notes: pos % 2 === 0)
+    // 2. Traditional Irish Reel / Christmas Melody (on 8th notes: pos % 2 === 0)
     if (pos % 2 === 0) {
       const eighthIdx = (bar % 8) * 8 + (pos / 2);
       if (isIntro) {
-        const n = REEL_A[eighthIdx];
+        const n = melA[eighthIdx];
         if (n > 0) playLead(c, t, n, false, 0.78);
       } else if (isFirstDrop) {
-        const n = REEL_A[eighthIdx];
+        const n = melA[eighthIdx];
         if (n > 0) playLead(c, t, n, true, 0.92);
       } else if (isBPart) {
-        const n = REEL_B[eighthIdx];
+        const n = melB[eighthIdx];
         if (n > 0) playLead(c, t, n, false, 0.92);
       } else {
         // Final Drop: both Fiddle (A-part) and Whistle (B-part) soaring together!
-        const nA = REEL_A[eighthIdx];
-        const nB = REEL_B[eighthIdx];
+        const nA = melA[eighthIdx];
+        const nB = melB[eighthIdx];
         if (nA > 0) playLead(c, t, nA, true, 0.92);
         if (nB > 0) playLead(c, t, nB, false, 0.85);
       }
@@ -444,15 +578,15 @@ window.HSD.Audio = (function () {
 
     // 3. Celtic Harp (quarter notes) & Accordion/Steel Guitar offbeat chops
     if (pos % 4 === 0) {
-      playCelticChop(c, t, [CHORD_BARS[chordIdx][(pos / 4) % 4]], true);
+      playCelticChop(c, t, [chords[chordIdx][(pos / 4) % 4]], true);
     }
     if (!isIntro && (pos === 4 || pos === 12)) {
-      playCelticChop(c, t, CHORD_BARS[chordIdx], false);
+      playCelticChop(c, t, chords[chordIdx], false);
     }
 
     // 4. Rolling DnB Moog Sub Bass & Bodhrán Taiko accents (bars 9-32)
     if (!isIntro) {
-      const root = BASS_ROOTS[chordIdx];
+      const root = bassRoots[chordIdx];
       if (pos === 0) {
         playSubBass(c, t, root, STEP_SEC * 7, isFinalDrop ? 0.98 : 0.90);
         playSoundfontNote(c, 'taiko_drum', 38, t, STEP_SEC * 2, 0.16, true);
@@ -510,6 +644,7 @@ window.HSD.Audio = (function () {
     const c = ensureCtx();
     if (!c) return;
     preloadSoundfonts();
+    preloadVoiceClips();
     step = 0;
     nextNoteTime = c.currentTime + 0.05;
     musicTimer = setInterval(() => {
@@ -549,6 +684,68 @@ window.HSD.Audio = (function () {
     },
     startMusic,
     stopMusic,
+    setMusicTheme(theme) {
+      musicTheme = theme === 'christmas' ? 'christmas' : 'default';
+    },
+    sfxHitByObstacle(typeId) {
+      if (sfxMuted) return;
+      if (typeId === 'horse_poop') {
+        // Wet squishy splat / squelch!
+        tone(125, 38, 0.28, 'sawtooth', 0.22);
+        tone(92, 54, 0.16, 'square', 0.14, 0.06);
+        noiseBurst(0.24, 0.24, 0, 260);
+        tone(220, 420, 0.08, 'sine', 0.10, 0.14); // bubble pop!
+      } else if (typeId === 'seagull_fly' || typeId === 'seagull_eating') {
+        // Piercing seagull squawk + wing flap!
+        tone(1240, 720, 0.18, 'sawtooth', 0.18);
+        tone(980, 560, 0.22, 'sawtooth', 0.14, 0.10);
+        noiseBurst(0.16, 0.16, 0.04, 1400);
+        tone(150, 55, 0.18, 'triangle', 0.16);
+      } else if (typeId === 'busker_musician') {
+        // Dissonant snapped guitar chord crash!
+        [146.8, 155.6, 233.1, 311.1].forEach((f, i) => {
+          tone(f * (1 + (Math.random() - 0.5) * 0.08), f * 0.85, 0.34, 'sawtooth', 0.09, i * 0.012);
+        });
+        noiseBurst(0.15, 0.18);
+      } else if (typeId === 'delivery_ebike') {
+        // Metal rattle + double handlebar bell ding!
+        tone(140, 45, 0.22, 'square', 0.18);
+        noiseBurst(0.16, 0.18, 0, 800);
+        tone(1820, 1790, 0.14, 'sine', 0.14, 0.02);
+        tone(1820, 1790, 0.14, 'sine', 0.14, 0.13);
+      } else if (typeId === 'horse_carriage') {
+        // Horse whinny + heavy wooden thud
+        tone(540, 790, 0.13, 'sawtooth', 0.11);
+        tone(790, 390, 0.24, 'sawtooth', 0.10, 0.11);
+        tone(110, 38, 0.28, 'triangle', 0.24);
+      } else if (typeId === 'santa_claus') {
+        // Sleigh bell crash + Ho ho ho!
+        const c = ensureCtx();
+        if (c) {
+          playSleighBells(c, c.currentTime, 0.9);
+          playSleighBells(c, c.currentTime + 0.09, 0.7);
+        }
+        if (!playVoiceClip('santa_hit', 0.95)) {
+          tone(160, 48, 0.25, 'sawtooth', 0.2);
+        }
+      } else if (typeId === 'cafe_girl') {
+        tone(150, 52, 0.14, 'triangle', 0.12);
+        if (!playVoiceClip('girl_hit_3', 0.95)) {
+          playVoiceClip('girl_hit_1', 0.95);
+        }
+      } else if (typeId === 'nightout_crew' || typeId === 'dublin_shopper' || typeId === 'pedestrian_diverse') {
+        tone(150, 52, 0.14, 'triangle', 0.12);
+        const girls = ['girl_hit_1', 'girl_hit_2', 'girl_hit_4'];
+        playVoiceClip(girls[Math.floor(Math.random() * girls.length)], 0.95);
+      } else if (typeId === 'gaa_pub_fan') {
+        tone(150, 50, 0.16, 'triangle', 0.14);
+        playVoiceClip('lad_hit_2', 0.95);
+      } else {
+        tone(160, 48, 0.20, 'sawtooth', 0.16);
+        noiseBurst(0.14, 0.16);
+        playVoiceClip('lad_hit_1', 0.92);
+      }
+    },
     sfxLane: () => tone(280, 380, 0.055, 'sine', 0.07),
     sfxJump: () => tone(210, 560, 0.14, 'triangle', 0.13),
     sfxDuck: () => tone(300, 110, 0.11, 'sawtooth', 0.09),

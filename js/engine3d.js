@@ -413,9 +413,15 @@ let weatherMode = 'rain';
 // ---------------------------------------------------------------------------
 // Street Themes (Christmas, Halloween, Match Day, Workday, Black Friday, Sunny, 2 AM...)
 // ---------------------------------------------------------------------------
+const xmasStreetDecor = [];
+
+function isChristmasMode() {
+  return !!(STREET_THEMES[activeThemeId] && STREET_THEMES[activeThemeId].isChristmas);
+}
+
 const STREET_THEMES = {
   default: {
-    name: 'Dublin Dusk', emoji: '🌆',
+    name: 'Dublin Dusk', emoji: '🌆', isChristmas: false,
     bgHex: 0x4a5568, fogHex: 0x4a5568, fogDensity: 0.0068,
     hemiSky: 0xd8e8ff, hemiGround: 0x6b5648, hemiInt: 1.45,
     keyColor: 0xeef6ff, keyInt: 1.85, rimColor: 0xffcb96, rimInt: 1.25,
@@ -423,44 +429,44 @@ const STREET_THEMES = {
     weather: 'rain', weatherColor: 0xc8dcff, weatherOpacity: 0.22,
     buntCols: [0x169b62, 0xffffff, 0xff883e], bulbColor: 0xffb84d, showSkyTex: true
   },
-  sunny: {
-    name: 'Sunny Morning', emoji: '☀️',
-    bgHex: 0x68b5f5, fogHex: 0x8fd0ff, fogDensity: 0.0042,
-    hemiSky: 0xffffff, hemiGround: 0x9e8c72, hemiInt: 1.65,
-    keyColor: 0xfff6dd, keyInt: 2.35, rimColor: 0xbae6fd, rimInt: 0.9,
-    lampColor: 0xffe4a8, lampInt: 3, exposure: 1.32,
+  early_morning: {
+    name: '7:00 AM Early Morning', emoji: '🌅', isChristmas: false,
+    bgHex: 0x9ac6ec, fogHex: 0xcde3f5, fogDensity: 0.0044,
+    hemiSky: 0xfff5e6, hemiGround: 0x8f7e6c, hemiInt: 1.6,
+    keyColor: 0xffeacc, keyInt: 2.2, rimColor: 0x93c5fd, rimInt: 0.95,
+    lampColor: 0xffe4a8, lampInt: 4, exposure: 1.30,
     weather: 'none', weatherColor: 0xffffff, weatherOpacity: 0,
-    buntCols: [0x0ea5e9, 0xfef08a, 0xffffff], bulbColor: 0xfff3b0, showSkyTex: false
+    buntCols: [0x38bdf8, 0xfef08a, 0xffffff], bulbColor: 0xfff3b0, showSkyTex: false
   },
-  workday: {
-    name: 'Workday Rush', emoji: '💼',
-    bgHex: 0x8c9bad, fogHex: 0x8c9bad, fogDensity: 0.0062,
-    hemiSky: 0xdde7f2, hemiGround: 0x5c626d, hemiInt: 1.4,
-    keyColor: 0xf1f5f9, keyInt: 1.75, rimColor: 0xcbd5e1, rimInt: 1.0,
-    lampColor: 0xfde68a, lampInt: 6, exposure: 1.2,
+  morning_commute: {
+    name: '9:00 AM Commute', emoji: '🌤️', isChristmas: false,
+    bgHex: 0x7db3df, fogHex: 0xa6c6e0, fogDensity: 0.0052,
+    hemiSky: 0xebf4ff, hemiGround: 0x69707a, hemiInt: 1.5,
+    keyColor: 0xf8fafc, keyInt: 2.0, rimColor: 0xcbd5e1, rimInt: 1.0,
+    lampColor: 0xfde68a, lampInt: 5, exposure: 1.24,
     weather: 'none', weatherColor: 0xc8dcff, weatherOpacity: 0,
     buntCols: [0x334155, 0x94a3b8, 0x0ea5e9], bulbColor: 0xe2e8f0, showSkyTex: true
   },
-  gameday: {
-    name: 'Match Day (GAA)', emoji: '🏐',
-    bgHex: 0x2a6d4f, fogHex: 0x2f5f4f, fogDensity: 0.0052,
-    hemiSky: 0xd1fae5, hemiGround: 0x7f1d1d, hemiInt: 1.5,
-    keyColor: 0xfef9c3, keyInt: 2.0, rimColor: 0x4ade80, rimInt: 1.25,
-    lampColor: 0xffd166, lampInt: 12, exposure: 1.28,
-    weather: 'confetti', weatherColor: 0x4ade80, weatherOpacity: 0.65,
-    buntCols: [0x15803d, 0xdc2626, 0xfef08a], bulbColor: 0x22c55e, showSkyTex: false
+  midday: {
+    name: '12:00 PM Midday', emoji: '☀️', isChristmas: false,
+    bgHex: 0x5caaf2, fogHex: 0x8ec9fa, fogDensity: 0.0040,
+    hemiSky: 0xffffff, hemiGround: 0x8e8372, hemiInt: 1.7,
+    keyColor: 0xfffbe8, keyInt: 2.4, rimColor: 0xbae6fd, rimInt: 0.85,
+    lampColor: 0xffe4a8, lampInt: 2, exposure: 1.32,
+    weather: 'none', weatherColor: 0xffffff, weatherOpacity: 0,
+    buntCols: [0x0ea5e9, 0xfef08a, 0xffffff], bulbColor: 0xfff3b0, showSkyTex: false
   },
-  blackfriday: {
-    name: 'Black Friday', emoji: '🛍️',
-    bgHex: 0x16161d, fogHex: 0x20151b, fogDensity: 0.0072,
-    hemiSky: 0xfca5a5, hemiGround: 0x1f2937, hemiInt: 1.15,
-    keyColor: 0xfef08a, keyInt: 1.9, rimColor: 0xef4444, rimInt: 1.6,
-    lampColor: 0xfacc15, lampInt: 18, exposure: 1.26,
-    weather: 'sparks', weatherColor: 0xfacc15, weatherOpacity: 0.55,
-    buntCols: [0xef4444, 0xfacc15, 0x111827], bulbColor: 0xfacc15, showSkyTex: false
+  afternoon: {
+    name: '2:30 PM Afternoon', emoji: '⛅', isChristmas: false,
+    bgHex: 0x8c9eb0, fogHex: 0xa2b0bf, fogDensity: 0.0055,
+    hemiSky: 0xf1f5f9, hemiGround: 0x5c626d, hemiInt: 1.45,
+    keyColor: 0xfef3c7, keyInt: 1.85, rimColor: 0x93c5fd, rimInt: 1.05,
+    lampColor: 0xfde68a, lampInt: 7, exposure: 1.24,
+    weather: 'none', weatherColor: 0xffffff, weatherOpacity: 0,
+    buntCols: [0x169b62, 0xffffff, 0xff883e], bulbColor: 0xfde68a, showSkyTex: true
   },
-  golden: {
-    name: 'Golden Hour', emoji: '🌇',
+  golden_hour: {
+    name: '5:00 PM Golden Hour', emoji: '🌇', isChristmas: false,
     bgHex: 0xd97a4a, fogHex: 0xc26c48, fogDensity: 0.0055,
     hemiSky: 0xffedd5, hemiGround: 0x7c2d12, hemiInt: 1.55,
     keyColor: 0xffb36b, keyInt: 2.25, rimColor: 0xf43f5e, rimInt: 1.35,
@@ -468,8 +474,8 @@ const STREET_THEMES = {
     weather: 'none', weatherColor: 0xffedd5, weatherOpacity: 0,
     buntCols: [0xf59e0b, 0xfb7185, 0xfef08a], bulbColor: 0xf59e0b, showSkyTex: false
   },
-  rainy: {
-    name: 'Rainy Rush Hour', emoji: '🌧️',
+  rainy_dusk: {
+    name: '6:30 PM Rainy Dusk', emoji: '🌧️', isChristmas: false,
     bgHex: 0x2a3548, fogHex: 0x2c3a4f, fogDensity: 0.0085,
     hemiSky: 0x93c5fd, hemiGround: 0x334155, hemiInt: 1.25,
     keyColor: 0xbfdbfe, keyInt: 1.55, rimColor: 0xf59e0b, rimInt: 1.3,
@@ -477,26 +483,35 @@ const STREET_THEMES = {
     weather: 'rain', weatherColor: 0xbfdbfe, weatherOpacity: 0.38,
     buntCols: [0x38bdf8, 0x1e3a8a, 0xe2e8f0], bulbColor: 0xfbbf24, showSkyTex: true
   },
-  halloween: {
-    name: 'Halloween Night', emoji: '🎃',
-    bgHex: 0x1c1230, fogHex: 0x2c1638, fogDensity: 0.0082,
-    hemiSky: 0xa855f7, hemiGround: 0x431407, hemiInt: 1.15,
-    keyColor: 0xf97316, keyInt: 1.75, rimColor: 0xc084fc, rimInt: 1.6,
-    lampColor: 0xff7a1a, lampInt: 20, exposure: 1.28,
-    weather: 'sparks', weatherColor: 0xf97316, weatherOpacity: 0.62,
-    buntCols: [0xf97316, 0x7e22ce, 0x111827], bulbColor: 0xf97316, showSkyTex: false
+  twilight: {
+    name: '8:00 PM Twilight', emoji: '🌆', isChristmas: false,
+    bgHex: 0x252048, fogHex: 0x312352, fogDensity: 0.0074,
+    hemiSky: 0xa5b4fc, hemiGround: 0x3b243e, hemiInt: 1.22,
+    keyColor: 0xe0e7ff, keyInt: 1.65, rimColor: 0xfb923c, rimInt: 1.45,
+    lampColor: 0xffb347, lampInt: 19, exposure: 1.28,
+    weather: 'none', weatherColor: 0xc7d2fe, weatherOpacity: 0,
+    buntCols: [0xf59e0b, 0x6366f1, 0xfde047], bulbColor: 0xffb84d, showSkyTex: false
   },
-  christmas: {
-    name: 'Christmas on Henry St', emoji: '🎄',
-    bgHex: 0x13203d, fogHex: 0x1f3052, fogDensity: 0.0064,
-    hemiSky: 0xdbeafe, hemiGround: 0x7f1d1d, hemiInt: 1.35,
-    keyColor: 0xfff1c9, keyInt: 1.9, rimColor: 0xf87171, rimInt: 1.3,
-    lampColor: 0xffd27a, lampInt: 20, exposure: 1.32,
-    weather: 'snow', weatherColor: 0xffffff, weatherOpacity: 0.72,
-    buntCols: [0xdc2626, 0x16a34a, 0xfde047], bulbColor: 0xfde047, showSkyTex: false
+  late_evening: {
+    name: '10:00 PM Late Evening', emoji: '🌃', isChristmas: false,
+    bgHex: 0x15182d, fogHex: 0x1e2038, fogDensity: 0.0078,
+    hemiSky: 0x818cf8, hemiGround: 0x1f2937, hemiInt: 1.15,
+    keyColor: 0xfef08a, keyInt: 1.7, rimColor: 0xec4899, rimInt: 1.5,
+    lampColor: 0xfacc15, lampInt: 20, exposure: 1.30,
+    weather: 'rain', weatherColor: 0x93c5fd, weatherOpacity: 0.24,
+    buntCols: [0xfacc15, 0xec4899, 0x1e293b], bulbColor: 0xfacc15, showSkyTex: false
   },
-  late2am: {
-    name: '2:00 AM After-Hours', emoji: '🌙',
+  midnight: {
+    name: '12:00 AM Midnight', emoji: '🌑', isChristmas: false,
+    bgHex: 0x0e1022, fogHex: 0x16172d, fogDensity: 0.0082,
+    hemiSky: 0x60a5fa, hemiGround: 0x1e1b4b, hemiInt: 1.08,
+    keyColor: 0xcbd5e1, keyInt: 1.55, rimColor: 0xf472b6, rimInt: 1.7,
+    lampColor: 0xf472b6, lampInt: 20, exposure: 1.32,
+    weather: 'none', weatherColor: 0xe2e8f0, weatherOpacity: 0,
+    buntCols: [0x6366f1, 0xf472b6, 0x0ea5e9], bulbColor: 0x38bdf8, showSkyTex: false
+  },
+  after_hours: {
+    name: '2:00 AM After-Hours', emoji: '🌙', isChristmas: false,
     bgHex: 0x0b0e1f, fogHex: 0x14132e, fogDensity: 0.0086,
     hemiSky: 0x38bdf8, hemiGround: 0x831843, hemiInt: 1.1,
     keyColor: 0x67e8f9, keyInt: 1.55, rimColor: 0xf472b6, rimInt: 1.85,
@@ -504,39 +519,99 @@ const STREET_THEMES = {
     weather: 'rain', weatherColor: 0x67e8f9, weatherOpacity: 0.28,
     buntCols: [0xec4899, 0x06b6d4, 0xa855f7], bulbColor: 0x22d3ee, showSkyTex: false
   },
-  finalchaos: {
-    name: 'All-Ireland Final', emoji: '🏆',
-    bgHex: 0x14332a, fogHex: 0x1b3a32, fogDensity: 0.0058,
-    hemiSky: 0xfef08a, hemiGround: 0x166534, hemiInt: 1.55,
-    keyColor: 0xfef08a, keyInt: 2.15, rimColor: 0xef4444, rimInt: 1.6,
-    lampColor: 0xfacc15, lampInt: 20, exposure: 1.34,
-    weather: 'confetti', weatherColor: 0xfde047, weatherOpacity: 0.78,
-    buntCols: [0x16a34a, 0xdc2626, 0xfde047], bulbColor: 0xfde047, showSkyTex: false
+  // --- Festive Christmas Themes (Levels 11–20) ---
+  xmas_day: {
+    name: 'Christmas Morning', emoji: '🎅', isChristmas: true,
+    bgHex: 0x3d5c8a, fogHex: 0x5c7da8, fogDensity: 0.0052,
+    hemiSky: 0xf0f9ff, hemiGround: 0x7f1d1d, hemiInt: 1.5,
+    keyColor: 0xfff7e6, keyInt: 2.1, rimColor: 0xf87171, rimInt: 1.25,
+    lampColor: 0xffd27a, lampInt: 18, exposure: 1.30,
+    weather: 'snow', weatherColor: 0xffffff, weatherOpacity: 0.72,
+    buntCols: [0xdc2626, 0x16a34a, 0xfde047], bulbColor: 0xfde047, showSkyTex: false
+  },
+  xmas_eve: {
+    name: 'Christmas Dusk', emoji: '🎄', isChristmas: true,
+    bgHex: 0x192a4f, fogHex: 0x253860, fogDensity: 0.0062,
+    hemiSky: 0xdbeafe, hemiGround: 0x7f1d1d, hemiInt: 1.35,
+    keyColor: 0xfff1c9, keyInt: 1.95, rimColor: 0xef4444, rimInt: 1.45,
+    lampColor: 0xffd27a, lampInt: 22, exposure: 1.34,
+    weather: 'snow', weatherColor: 0xffffff, weatherOpacity: 0.78,
+    buntCols: [0xdc2626, 0x16a34a, 0xfde047], bulbColor: 0xfde047, showSkyTex: false
+  },
+  xmas_lights: {
+    name: 'Christmas Lights', emoji: '✨', isChristmas: true,
+    bgHex: 0x121c38, fogHex: 0x1d2b50, fogDensity: 0.0064,
+    hemiSky: 0xfef08a, hemiGround: 0x7f1d1d, hemiInt: 1.3,
+    keyColor: 0xffe4b5, keyInt: 1.95, rimColor: 0x22c55e, rimInt: 1.4,
+    lampColor: 0xffb84d, lampInt: 24, exposure: 1.36,
+    weather: 'snow', weatherColor: 0xffffff, weatherOpacity: 0.74,
+    buntCols: [0xdc2626, 0xfde047, 0x16a34a], bulbColor: 0xff5a5f, showSkyTex: false
+  },
+  xmas_snowstorm: {
+    name: 'Snowstorm', emoji: '❄️', isChristmas: true,
+    bgHex: 0x2d3f5e, fogHex: 0x647896, fogDensity: 0.0096,
+    hemiSky: 0xe0f2fe, hemiGround: 0x475569, hemiInt: 1.45,
+    keyColor: 0xe0f2fe, keyInt: 1.85, rimColor: 0xf87171, rimInt: 1.3,
+    lampColor: 0xffd27a, lampInt: 24, exposure: 1.35,
+    weather: 'snow', weatherColor: 0xffffff, weatherOpacity: 0.90,
+    buntCols: [0xdc2626, 0xffffff, 0x16a34a], bulbColor: 0xfef08a, showSkyTex: false
+  },
+  xmas_midnight: {
+    name: 'Christmas Midnight', emoji: '🌟', isChristmas: true,
+    bgHex: 0x0b162e, fogHex: 0x162447, fogDensity: 0.0068,
+    hemiSky: 0xfde047, hemiGround: 0x7f1d1d, hemiInt: 1.25,
+    keyColor: 0xfff3c4, keyInt: 1.85, rimColor: 0x4ade80, rimInt: 1.55,
+    lampColor: 0xfde047, lampInt: 25, exposure: 1.38,
+    weather: 'snow', weatherColor: 0xfef9c3, weatherOpacity: 0.80,
+    buntCols: [0xdc2626, 0x16a34a, 0xfde047], bulbColor: 0xfde047, showSkyTex: false
   }
 };
 
-// 10-Level Campaign (escalating speed, crowd density, roster & distinct street designs)
+// 20-Level Campaign:
+//   Levels 1–10: Time of Day (1,400 m -> 4,800 m)
+//   Levels 11–20: Christmas Edition — 2× Longer! (2,800 m -> 9,600 m, Santa, Christmas Jumpers, Party Dresses, Lights & Xmas DnB!)
 const LEVELS = [
-  { id: 1, name: 'Sunny Morning', theme: 'sunny', goal: 1400, baseSpeed: 3.4, maxSpeed: 5.0, fill: [2, 2], mover: 0.08,
+  { id: 1, name: '7:00 AM Early Morning', theme: 'early_morning', goal: 1400, baseSpeed: 3.4, maxSpeed: 5.0, fill: [2, 2], mover: 0.08,
     types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl'] },
-  { id: 2, name: 'Workday Rush', theme: 'workday', goal: 1750, baseSpeed: 3.8, maxSpeed: 5.6, fill: [2, 3], mover: 0.16,
+  { id: 2, name: '9:00 AM Commute', theme: 'morning_commute', goal: 1750, baseSpeed: 3.8, maxSpeed: 5.6, fill: [2, 3], mover: 0.16,
     types: ['dublin_shopper', 'pedestrian_elder', 'pedestrian_diverse', 'cafe_girl', 'tracksuit_lad'] },
-  { id: 3, name: 'Match Day (GAA)', theme: 'gameday', goal: 2100, baseSpeed: 4.1, maxSpeed: 6.1, fill: [2, 3], mover: 0.22,
+  { id: 3, name: '12:00 PM Midday', theme: 'midday', goal: 2100, baseSpeed: 4.1, maxSpeed: 6.1, fill: [2, 3], mover: 0.22,
     types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'seagull_eating'] },
-  { id: 4, name: 'Black Friday', theme: 'blackfriday', goal: 2450, baseSpeed: 4.4, maxSpeed: 6.6, fill: [3, 3], mover: 0.28,
+  { id: 4, name: '2:30 PM Afternoon', theme: 'afternoon', goal: 2450, baseSpeed: 4.4, maxSpeed: 6.6, fill: [3, 3], mover: 0.28,
     types: ['dublin_shopper', 'dublin_shopper', 'cafe_girl', 'busker_musician', 'tracksuit_lad', 'pedestrian_diverse'] },
-  { id: 5, name: 'Golden Hour', theme: 'golden', goal: 2800, baseSpeed: 4.7, maxSpeed: 7.0, fill: [3, 4], mover: 0.34,
+  { id: 5, name: '5:00 PM Golden Hour', theme: 'golden_hour', goal: 2800, baseSpeed: 4.7, maxSpeed: 7.0, fill: [3, 4], mover: 0.34,
     types: ['dublin_shopper', 'cafe_girl', 'busker_musician', 'gaa_pub_fan', 'seagull_eating', 'seagull_fly'] },
-  { id: 6, name: 'Rainy Rush Hour', theme: 'rainy', goal: 3150, baseSpeed: 5.0, maxSpeed: 7.5, fill: [3, 4], mover: 0.40,
+  { id: 6, name: '6:30 PM Rainy Dusk', theme: 'rainy_dusk', goal: 3150, baseSpeed: 5.0, maxSpeed: 7.5, fill: [3, 4], mover: 0.40,
     types: ['dublin_shopper', 'cafe_girl', 'delivery_ebike', 'delivery_ebike', 'tracksuit_lad', 'seagull_fly'] },
-  { id: 7, name: 'Halloween Night', theme: 'halloween', goal: 3500, baseSpeed: 5.3, maxSpeed: 8.0, fill: [3, 4], mover: 0.45,
+  { id: 7, name: '8:00 PM Twilight', theme: 'twilight', goal: 3500, baseSpeed: 5.3, maxSpeed: 8.0, fill: [3, 4], mover: 0.45,
     types: ['nightout_crew', 'nightout_crew', 'tracksuit_lad', 'delivery_ebike', 'seagull_fly', 'cafe_girl'] },
-  { id: 8, name: 'Christmas St', theme: 'christmas', goal: 3850, baseSpeed: 5.6, maxSpeed: 8.4, fill: [3, 4], mover: 0.50,
+  { id: 8, name: '10:00 PM Late Evening', theme: 'late_evening', goal: 3850, baseSpeed: 5.6, maxSpeed: 8.4, fill: [3, 4], mover: 0.50,
     types: ['dublin_shopper', 'cafe_girl', 'busker_musician', 'gaa_pub_fan', 'nightout_crew', 'street_sleeper', 'seagull_fly'] },
-  { id: 9, name: '2:00 AM', theme: 'late2am', goal: 4200, baseSpeed: 6.0, maxSpeed: 8.9, fill: [3, 4], mover: 0.56,
+  { id: 9, name: '12:00 AM Midnight', theme: 'midnight', goal: 4200, baseSpeed: 6.0, maxSpeed: 8.9, fill: [3, 4], mover: 0.56,
     types: ['nightout_crew', 'delivery_ebike', 'gaa_pub_fan', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_fly'] },
-  { id: 10, name: 'All-Ireland Final', theme: 'finalchaos', goal: 4800, baseSpeed: 6.4, maxSpeed: 9.6, fill: [4, 4], mover: 0.65,
-    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'nightout_crew', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly'] }
+  { id: 10, name: '2:00 AM After-Hours', theme: 'after_hours', goal: 4800, baseSpeed: 6.4, maxSpeed: 9.6, fill: [4, 4], mover: 0.65,
+    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'nightout_crew', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly'] },
+  // --- Levels 11–20: Christmas on Henry Street (2× longer!) ---
+  { id: 11, name: 'Christmas Morning', theme: 'xmas_day', goal: 2800, baseSpeed: 4.0, maxSpeed: 5.8, fill: [2, 3], mover: 0.22,
+    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus'] },
+  { id: 12, name: 'Christmas Dusk', theme: 'xmas_eve', goal: 3500, baseSpeed: 4.4, maxSpeed: 6.4, fill: [3, 3], mover: 0.28,
+    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'busker_musician'] },
+  { id: 13, name: 'Henry St Lights', theme: 'xmas_lights', goal: 4200, baseSpeed: 4.8, maxSpeed: 6.9, fill: [3, 4], mover: 0.34,
+    types: ['tracksuit_lad', 'tracksuit_lad', 'nightout_crew', 'nightout_crew', 'santa_claus', 'gaa_pub_fan'] },
+  { id: 14, name: 'Arnotts Windows', theme: 'xmas_eve', goal: 4900, baseSpeed: 5.1, maxSpeed: 7.4, fill: [3, 4], mover: 0.38,
+    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'seagull_eating', 'busker_musician'] },
+  { id: 15, name: 'Mulled Wine Dusk', theme: 'xmas_lights', goal: 5600, baseSpeed: 5.4, maxSpeed: 7.9, fill: [3, 4], mover: 0.44,
+    types: ['nightout_crew', 'tracksuit_lad', 'cafe_girl', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'seagull_fly'] },
+  { id: 16, name: '12 Pubs of Xmas', theme: 'xmas_midnight', goal: 6300, baseSpeed: 5.7, maxSpeed: 8.3, fill: [3, 4], mover: 0.48,
+    types: ['nightout_crew', 'nightout_crew', 'tracksuit_lad', 'gaa_pub_fan', 'santa_claus', 'delivery_ebike', 'street_sleeper'] },
+  { id: 17, name: 'Christmas Eve Rush', theme: 'xmas_snowstorm', goal: 7000, baseSpeed: 6.0, maxSpeed: 8.8, fill: [3, 4], mover: 0.54,
+    types: ['dublin_shopper', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'delivery_ebike', 'busker_musician', 'seagull_fly'] },
+  { id: 18, name: 'Dublin Snowstorm', theme: 'xmas_snowstorm', goal: 7700, baseSpeed: 6.3, maxSpeed: 9.2, fill: [4, 4], mover: 0.58,
+    types: ['tracksuit_lad', 'nightout_crew', 'santa_claus', 'delivery_ebike', 'horse_carriage', 'horse_poop', 'seagull_fly'] },
+  { id: 19, name: 'Sleigh Bell Chaos', theme: 'xmas_midnight', goal: 8400, baseSpeed: 6.6, maxSpeed: 9.6, fill: [4, 4], mover: 0.62,
+    types: ['tracksuit_lad', 'nightout_crew', 'santa_claus', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'horse_carriage', 'horse_poop', 'busker_musician'] },
+  { id: 20, name: 'Christmas Miracle', theme: 'xmas_lights', goal: 9600, baseSpeed: 7.0, maxSpeed: 10.2, fill: [4, 4], mover: 0.68,
+    types: ['dublin_shopper', 'cafe_girl', 'tracksuit_lad', 'nightout_crew', 'santa_claus', 'gaa_pub_fan', 'delivery_ebike', 'busker_musician', 'street_sleeper', 'horse_carriage', 'horse_poop', 'seagull_eating', 'seagull_fly'] }
 ];
 
 function applyStreetTheme(themeId) {
@@ -582,6 +657,13 @@ function applyStreetTheme(themeId) {
     arch.buntMats.forEach((bm, idx) => {
       bm.color.setHex(th.buntCols[idx % th.buntCols.length]);
     });
+  }
+
+  for (const xg of xmasStreetDecor) {
+    xg.visible = !!th.isChristmas;
+  }
+  if (Audio && typeof Audio.setMusicTheme === 'function') {
+    Audio.setMusicTheme(th.isChristmas ? 'christmas' : 'default');
   }
 }
 
@@ -1293,6 +1375,65 @@ function buildFacadeSide(seg, side, entry, segIdx) {
   );
 }
 
+function buildXmasStreetDecor() {
+  const g = new THREE.Group();
+  const bulbCols = [0xfde047, 0xef4444, 0x22c55e, 0xffffff];
+  const starMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  const pineMat = new THREE.MeshLambertMaterial({ color: 0x14532d });
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x451a03 });
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x1f2937 });
+  const bulbMats = bulbCols.map((col) => new THREE.MeshBasicMaterial({ color: col }));
+  const bulbGeo = new THREE.SphereGeometry(0.11, 6, 6);
+
+  // 3 Extra overhead Christmas fairy-light arches with glowing hanging star in the center!
+  for (const az of [-8.0, 0.0, 8.0]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.05, 0.05), wireMat);
+    bar.position.set(0, 6.2, az);
+    g.add(bar);
+    for (let i = 0; i < 11; i++) {
+      const t = i / 10;
+      const bx = (t - 0.5) * 12.6;
+      const sag = Math.sin(t * Math.PI) * 0.65;
+      const b = new THREE.Mesh(bulbGeo, bulbMats[(i + Math.abs(Math.round(az))) % bulbMats.length]);
+      b.position.set(bx, 6.1 - sag, az);
+      g.add(b);
+    }
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), starMat);
+    star.position.set(0, 5.15, az);
+    g.add(star);
+  }
+
+  // Lit Christmas trees along both sidewalks
+  for (const side of [-1, 1]) {
+    for (const tz of [-6.0, 6.0]) {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.55, 6), trunkMat);
+      trunk.position.y = 0.28;
+      tree.add(trunk);
+      const tiers = [[0.72, 1.15, 1.05], [0.55, 0.95, 1.75], [0.36, 0.78, 2.35]];
+      tiers.forEach(([r, h, y]) => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), pineMat);
+        cone.position.y = y;
+        tree.add(cone);
+      });
+      const topper = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), starMat);
+      topper.position.y = 2.86;
+      tree.add(topper);
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        const orn = new THREE.Mesh(bulbGeo, bulbMats[k % bulbMats.length]);
+        orn.position.set(Math.cos(a) * 0.52, 1.1 + (k % 3) * 0.5, Math.sin(a) * 0.52);
+        tree.add(orn);
+      }
+      tree.position.set(side * 5.85, 0.08, tz);
+      g.add(tree);
+    }
+  }
+
+  g.visible = false;
+  return g;
+}
+
 function buildStreetWorld() {
   for (let i = 0; i < SEG_COUNT; i++) {
     const seg = new THREE.Group();
@@ -1307,6 +1448,9 @@ function buildStreetWorld() {
       strand.position.z = fz;
       seg.add(strand);
     }
+    const xDecor = buildXmasStreetDecor();
+    seg.add(xDecor);
+    xmasStreetDecor.push(xDecor);
     scene.add(seg);
     streetSegments.push(seg);
   }
@@ -1636,7 +1780,8 @@ const OBSTACLE_TYPES = {
   gaa_pub_fan: { id: 'gaa_pub_fan', quote: '"MAYO FOR SAM!"', kind: 'punchable', badgeColor: '#dc2626', mover: true },
   nightout_crew: { id: 'nightout_crew', quote: '"OUTTA ME WAY HUN!"', kind: 'punchable', badgeColor: '#ec4899', mover: true },
   delivery_ebike: { id: 'delivery_ebike', quote: '"DELIVEROO! COMING THROUGH!"', kind: 'punchable', badgeColor: '#14b8a6', mover: true, fast: true },
-  busker_musician: { id: 'busker_musician', quote: '"♪ GALWAY GIRL ♪"', kind: 'low', badgeColor: '#38bdf8', mover: false },
+  santa_claus: { id: 'santa_claus', quote: '"HO HO HO! MIND THE PRESENTS!"', kind: 'punchable', badgeColor: '#dc2626', mover: true },
+  busker_musician: { id: 'busker_musician', quote: '"♪ GALWAY GIRL ♪"', kind: 'punchable', badgeColor: '#38bdf8', mover: false },
   street_sleeper: { id: 'street_sleeper', quote: '"ANY SPARE CHANGE?"', kind: 'low', badgeColor: '#a78bfa', outerOnly: true, mover: false },
   horse_carriage: { id: 'horse_carriage', quote: '"HORSE OUTSIDE!"', kind: 'carriage', badgeColor: '#d97706', span: 2, mover: false },
   horse_poop: { id: 'horse_poop', quote: '"MIND THE POOP!"', kind: 'low', badgeColor: '#92400e', mover: false },
@@ -1653,7 +1798,7 @@ const INTRO_SCHEDULE = [
   { at: 12, id: 'cafe_girl', types: ['cafe_girl'], name: 'Henry St Café Girl', action: 'MAY SIDESTEP • PUNCH (F)', desc: 'Dashing out for a flat white — weave past or shove (F)!' },
   { at: 22, id: 'tracksuit_lad', types: ['tracksuit_lad'], name: 'Irish Yup Bros Crew', action: 'MAY SIDESTEP • PUNCH (F)', desc: 'Grey Nike Tech Fleece tracksuits & fluffy fades — whole crew walking together!' },
   { at: 50, id: 'seagull_eating', types: ['seagull_eating'], name: 'Chip-Eating Seagull', action: 'JUMP (↑ / SPACE)', desc: 'Pecking chips on the pavement — leap right over.' },
-  { at: 78, id: 'busker_musician', types: ['busker_musician'], name: 'Henry St Busker', action: 'WEAVE / JUMP', desc: 'Strumming guitar with amp & coin case.' },
+  { at: 78, id: 'busker_musician', types: ['busker_musician'], name: 'Henry St Busker', action: 'WEAVE / PUNCH (F)', desc: 'Strumming guitar with amp & coin case — go around!' },
   { at: 110, id: 'gaa_pub_fan', types: ['gaa_pub_fan'], name: 'Mayo GAA Fan', action: 'WEAVE / PUNCH (F)', desc: 'Green & red on Henry Street — Mayo for Sam! May sway sideways.' },
   { at: 145, id: 'delivery_ebike', types: ['delivery_ebike'], name: 'Deliveroo E-Bike', action: 'DODGE / PUNCH (F)', desc: 'Black rain suit, hood & mask — fast & weaving!' },
   { at: 180, id: 'seagull_fly', types: ['seagull_fly'], name: 'Dive-Bombing Seagull', action: 'DUCK (↓) / PUNCH (F)', desc: 'Swooping at head height after your pints!' },
@@ -1960,7 +2105,7 @@ function renderLevelGrid() {
     const th = STREET_THEMES[lvl.theme] || STREET_THEMES.default;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'level-cell' + (lvl.id === selectedLevel ? ' selected' : '') + (locked ? ' locked' : '');
+    btn.className = 'level-cell' + (lvl.id >= 11 ? ' xmas' : '') + (lvl.id === selectedLevel ? ' selected' : '') + (locked ? ' locked' : '');
     btn.disabled = locked;
     const starText = locked ? '🔒' : ('★'.repeat(stars) + '☆'.repeat(3 - stars));
     btn.innerHTML = `<span class="lc-num">${lvl.id} ${th.emoji}</span><span class="lc-stars">${starText}</span>`;
@@ -2364,20 +2509,244 @@ const HUMAN_OBSTACLE_CLIPS = {
   busker_musician: 'Strum'
 };
 
+// ---------------------------------------------------------------------------
+// Christmas Outfits (Fair Isle Jumpers, Sparkling Sequin Dresses & Santa Claus!)
+// ---------------------------------------------------------------------------
+let xmasJumperTex = null;
+function makeXmasJumperTex() {
+  if (xmasJumperTex) return xmasJumperTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#b91c1c';
+  g.fillRect(0, 0, 128, 128);
+  // Emerald & gold Fair Isle stripes
+  g.fillStyle = '#15803d';
+  g.fillRect(0, 20, 128, 22);
+  g.fillRect(0, 82, 128, 22);
+  g.fillStyle = '#fef08a';
+  for (let x = 0; x < 128; x += 16) {
+    g.fillRect(x, 12, 8, 5);
+    g.fillRect(x + 4, 46, 8, 5);
+    g.fillRect(x, 74, 8, 5);
+    g.fillRect(x + 4, 108, 8, 5);
+  }
+  // White snowflakes & little trees
+  g.fillStyle = '#ffffff';
+  for (let x = 8; x < 128; x += 32) {
+    g.fillRect(x, 58, 6, 6);
+    g.fillRect(x + 2, 54, 2, 14);
+    g.fillRect(x - 4, 60, 14, 2);
+  }
+  g.fillStyle = '#fde047';
+  for (let x = 14; x < 128; x += 32) {
+    g.beginPath();
+    g.moveTo(x, 22);
+    g.lineTo(x + 8, 38);
+    g.lineTo(x - 8, 38);
+    g.closePath();
+    g.fill();
+  }
+  xmasJumperTex = new THREE.CanvasTexture(c);
+  xmasJumperTex.colorSpace = THREE.SRGBColorSpace;
+  xmasJumperTex.wrapS = xmasJumperTex.wrapT = THREE.RepeatWrapping;
+  return xmasJumperTex;
+}
+
+let sequinDressTex = null;
+function makeSequinDressTex() {
+  if (sequinDressTex) return sequinDressTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#be123c';
+  g.fillRect(0, 0, 128, 128);
+  const cols = ['#ff2a6d', '#fde047', '#f472b6', '#ffffff', '#fb7185', '#fef08a'];
+  for (let y = 0; y < 128; y += 8) {
+    for (let x = 0; x < 128; x += 8) {
+      g.fillStyle = cols[(x * 7 + y * 13) % cols.length];
+      g.beginPath();
+      g.arc(x + 4 + ((y / 8) % 2) * 3, y + 4, 3.2, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  sequinDressTex = new THREE.CanvasTexture(c);
+  sequinDressTex.colorSpace = THREE.SRGBColorSpace;
+  sequinDressTex.wrapS = sequinDressTex.wrapT = THREE.RepeatWrapping;
+  return sequinDressTex;
+}
+
+function makeSantaHat(scale = 1.0) {
+  const g = new THREE.Group();
+  const brim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.145, 0.045, 8, 16),
+    new THREE.MeshLambertMaterial({ color: 0xffffff })
+  );
+  brim.rotation.x = Math.PI / 2;
+  g.add(brim);
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.14, 0.34, 12),
+    new THREE.MeshLambertMaterial({ color: 0xdc2626 })
+  );
+  cone.position.set(0, 0.16, -0.02);
+  cone.rotation.x = -0.22;
+  g.add(cone);
+  const pom = new THREE.Mesh(
+    new THREE.SphereGeometry(0.048, 8, 6),
+    new THREE.MeshLambertMaterial({ color: 0xffffff })
+  );
+  pom.position.set(0, 0.31, -0.09);
+  g.add(pom);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function dressYupBroChristmas(root) {
+  const mat = new THREE.MeshStandardMaterial({
+    map: makeXmasJumperTex(),
+    roughness: 0.78,
+    metalness: 0.05
+  });
+  let isLite = true;
+  root.traverse((o) => {
+    if (o.isMesh && o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const names = mats.map((m) => (m && m.name) || '').join(' ');
+      if (/casualsuit|TechFleeceHood/i.test(names)) {
+        o.material = mat;
+        isLite = false;
+      }
+    }
+  });
+  if (isLite) {
+    root.traverse((o) => {
+      if (o.isMesh && o.position.y > 0.78 && o.position.y < 1.15) {
+        o.material = mat;
+      }
+    });
+  }
+  const hat = makeSantaHat(1.0);
+  hat.position.set(0, 1.66, 0);
+  root.add(hat);
+}
+
+function dressNightoutChristmas(root) {
+  const dressMat = new THREE.MeshStandardMaterial({
+    map: makeSequinDressTex(),
+    color: 0xffd1e0,
+    metalness: 0.82,
+    roughness: 0.16,
+    emissive: 0xff2a6d,
+    emissiveIntensity: 0.38
+  });
+  let isLite = true;
+  root.traverse((o) => {
+    if (o.isMesh && o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const names = mats.map((m) => (m && m.name) || '').join(' ');
+      if (/sportsuit|casualsuit|dress/i.test(names)) {
+        o.material = dressMat;
+        isLite = false;
+      }
+    }
+  });
+  if (isLite) {
+    root.traverse((o) => {
+      if (o.isMesh && o.position.y > 0.78 && o.position.y < 1.15) {
+        o.material = dressMat;
+      }
+    });
+  }
+  const sparkle = makeGlowSprite(0xff6b9d, 0.95);
+  sparkle.position.set(0, 1.05, 0.18);
+  root.add(sparkle);
+}
+
+function makeSantaClaus() {
+  const g = new THREE.Group();
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.65 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+  const blackMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.25 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xfbd3b5, roughness: 0.6 });
+  const sackMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
+
+  // Boots & Legs
+  for (const sx of [-0.14, 0.14]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.10, 0.66, 8), redMat);
+    leg.position.set(sx, 0.42, 0);
+    g.add(leg);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.16, 0.28), blackMat);
+    boot.position.set(sx, 0.08, 0.05);
+    g.add(boot);
+  }
+  // Big jolly red belly + fur trim + belt + buckle
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.68, 12), redMat);
+  body.position.y = 1.0;
+  g.add(body);
+  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.055, 8, 16), whiteMat);
+  hem.rotation.x = Math.PI / 2;
+  hem.position.y = 0.68;
+  g.add(hem);
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.325, 0.33, 0.10, 14), blackMat);
+  belt.position.y = 0.94;
+  g.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.05), goldMat);
+  buckle.position.set(0, 0.94, 0.33);
+  g.add(buckle);
+
+  // Arms
+  for (const sx of [-0.36, 0.36]) {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.54, 8), redMat);
+    arm.position.set(sx, 1.05, 0.04);
+    arm.rotation.z = sx > 0 ? -0.22 : 0.22;
+    g.add(arm);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.032, 6, 12), whiteMat);
+    cuff.rotation.x = Math.PI / 2;
+    cuff.position.set(sx * 1.12, 0.80, 0.05);
+    g.add(cuff);
+  }
+
+  // Head + fluffy beard + Santa Hat
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), skinMat);
+  head.position.y = 1.50;
+  g.add(head);
+  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.30, 10), whiteMat);
+  beard.rotation.x = Math.PI;
+  beard.position.set(0, 1.36, 0.12);
+  g.add(beard);
+  const hat = makeSantaHat(1.32);
+  hat.position.set(0, 1.65, 0);
+  g.add(hat);
+
+  // Brown sack of presents on his back
+  const sack = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), sackMat);
+  sack.scale.set(1.0, 1.25, 0.85);
+  sack.position.set(0.18, 1.16, -0.34);
+  g.add(sack);
+
+  attachContactShadow(g, 0.48, 0.48, 0.45);
+  return g;
+}
+
 function buildObstacleGroup(typeId) {
   const mixers = [];
   let g;
   let isSkinned = false;
-  if (typeId === 'seagull_fly') {
+  const xmas = isChristmasMode();
+  if (typeId === 'santa_claus') {
+    g = makeSantaClaus();
+  } else if (typeId === 'seagull_fly') {
     const s = makeFlyingSeagull();
     s.root.position.y = 1.58;
     g = new THREE.Group();
     g.add(s.root);
     if (s.mixer) mixers.push(s.mixer);
   } else if (typeId === 'tracksuit_lad') {
-    // Lead Yup Bro in grey Nike-style Tech Fleece surrounded by his fade-haircut Yup Bro mates!
+    // Lead Yup Bro surrounded by his mates (wearing Christmas Jumpers + Santa Hats on Christmas levels!)
     g = new THREE.Group();
     const lead = cloneHuman('tracksuit_lad', 'Walk', 1.0, 1.0);
+    if (xmas) dressYupBroChristmas(lead.root);
     g.add(lead.root);
     isSkinned = lead.isSkinned;
     if (lead.mixer) mixers.push(lead.mixer);
@@ -2388,6 +2757,7 @@ function buildObstacleGroup(typeId) {
     ];
     for (const mo of mateOffsets) {
       const m = cloneHuman(mateKey, 'Walk', mo.sc, mo.spd);
+      if (xmas) dressYupBroChristmas(m.root);
       m.root.position.set(mo.x, 0, mo.z);
       g.add(m.root);
       if (m.mixer) mixers.push(m.mixer);
@@ -2395,6 +2765,7 @@ function buildObstacleGroup(typeId) {
   } else if (HUMAN_OBSTACLE_CLIPS[typeId]) {
     const clip = HUMAN_OBSTACLE_CLIPS[typeId];
     const h = cloneHuman(typeId, clip, 1.0, typeId === 'delivery_ebike' ? 1.3 : 1.0);
+    if (xmas && typeId === 'nightout_crew') dressNightoutChristmas(h.root);
     g = h.root;
     isSkinned = h.isSkinned;
     if (h.mixer) mixers.push(h.mixer);
@@ -2569,20 +2940,20 @@ function spawnWave(zOverride = SPAWN_Z, forcedOpenLane = null, forcePint = false
     used.add(lane);
   }
 
-  // Spawn a Pint of Guinness, Spice Bag, Shockwave Bomb, or Pint Magnet inside the open Tetris gap!
-  const dropChance = gameMode === 'levels' ? 0.38 : 0.28;
+  // Spawn a Pint of Guinness, Spice Bag, or RARE Shockwave Bomb / Pint Magnet inside the open gap!
+  const dropChance = gameMode === 'levels' ? 0.32 : 0.26;
   if (forcePint || Math.random() < dropChance) {
     let kind = 'pint';
     if (!forcePint) {
       const r = Math.random();
       if (gameMode === 'levels') {
-        if (r < 0.14) kind = 'megabomb';
-        else if (r < 0.28) kind = 'magnet';
-        else if (r < 0.42) kind = 'spicebag';
+        if (r < 0.04) kind = 'megabomb';
+        else if (r < 0.09) kind = 'magnet';
+        else if (r < 0.17) kind = 'spicebag';
       } else {
-        if (r < 0.05) kind = 'megabomb';
-        else if (r < 0.11) kind = 'magnet';
-        else if (r < 0.20) kind = 'spicebag';
+        if (r < 0.025) kind = 'megabomb';
+        else if (r < 0.06) kind = 'magnet';
+        else if (r < 0.13) kind = 'spicebag';
       }
     }
     const holder = new THREE.Group();
@@ -2658,7 +3029,7 @@ function activateIrishSuperpower() {
   updateHUD();
 }
 
-function damagePlayer() {
+function damagePlayer(obstacleId = null) {
   if (player.invulnTimer > 0 || rushTimer > 0 || superTimer > 0 || DEBUG_PUNCH) return;
   player.hp -= 1;
   player.invulnTimer = 1.2;
@@ -2667,8 +3038,14 @@ function damagePlayer() {
   duckStreak = 0;
   shakeTime = 0.28;
   flashRed = 0.7;
-  addPopup(HIT_QUIPS[Math.floor(Math.random() * HIT_QUIPS.length)], new THREE.Vector3(player.x, 2.0, 0), '#ff6b6b', true);
-  Audio.sfxHit();
+  const hitType = obstacleId ? OBSTACLE_TYPES[obstacleId] : null;
+  const quip = (hitType && hitType.quote) ? hitType.quote : HIT_QUIPS[Math.floor(Math.random() * HIT_QUIPS.length)];
+  addPopup(quip, new THREE.Vector3(player.x, 2.0, 0), '#ff6b6b', true);
+  if (obstacleId && typeof Audio.sfxHitByObstacle === 'function') {
+    Audio.sfxHitByObstacle(obstacleId);
+  } else {
+    Audio.sfxHit();
+  }
   triggerHaptic('hit');
   updateHUD();
   if (player.hp <= 0) triggerGameOver();
@@ -3085,7 +3462,7 @@ function update(dt) {
 
     // Jump & Duck Streak Multipliers (with pitch-escalating SFX!)
     if (!ob.hit && !ob.knocked && Math.abs(ob.lane - player.lane) < 0.78 && ob.z > 0.25 && ob.z < 1.35) {
-      if (player.y > 0.42 && !ob.clearedByJump) {
+      if (ob.type.kind === 'low' && player.y > 0.42 && !ob.clearedByJump) {
         ob.clearedByJump = true;
         jumpStreak++;
         if (jumpStreak >= 2) {
@@ -3129,7 +3506,7 @@ function update(dt) {
       if (!avoidedHigh && !avoidedLow) {
         ob.hit = true;
         if (ob.type.id === 'horse_poop') spawn3DParticles(new THREE.Vector3(player.x, 0.25, 0), 16, 0x5c3818);
-        damagePlayer();
+        damagePlayer(ob.type.id);
       }
     }
   }

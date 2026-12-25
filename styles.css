@@ -693,6 +693,20 @@ body {
   grid-template-columns: repeat(5, 1fr);
   gap: 4px;
   width: 100%;
+  max-height: 152px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.level-cell.xmas {
+  border-color: #dc2626 #7f1d1d #7f1d1d #f87171;
+  background: linear-gradient(180deg, #fef2f2 0%, #dcfce7 100%);
+}
+
+.level-cell.xmas.selected {
+  background: linear-gradient(180deg, #991b1b 0%, #065f46 100%);
+  color: #fde047;
+  border-color: #fde047;
 }
 
 .level-cell {
