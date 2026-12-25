@@ -1,3 +1,5 @@
+> **MOVED:** The live game and source of truth now live at **[https://heliniere.fr/henrystreet/](https://heliniere.fr/henrystreet/)** (`C:\Users\user\.gemini\antigravity\scratch\heliniere-site\henrystreet`). This repository redirects all visitors there automatically.
+
 # Henry Street Dash 🇮🇪🥖
 
 A stylized 2.5D comic-arcade endless runner set on **Henry Street, North Dublin** (between **Arnotts** and **Penneys**, racing toward **The Spire**).
