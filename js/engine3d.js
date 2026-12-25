@@ -1593,8 +1593,15 @@ function cloneHuman(key, defaultClip = 'Walk', scale = 1.0, timeScale = 1.0) {
       if (o.material) {
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         for (const m of mats) {
-          if (m.envMapIntensity !== undefined) m.envMapIntensity = 0.55;
-          if (typeof m.roughness === 'number') m.roughness = Math.max(0.45, m.roughness);
+          if (key === 'nightout_crew') {
+            if (m.envMapIntensity !== undefined) m.envMapIntensity = 0.2;
+            if (typeof m.roughness === 'number') m.roughness = Math.max(0.78, m.roughness);
+            if (typeof m.metalness === 'number') m.metalness = 0.0;
+            if (typeof m.emissiveIntensity === 'number') m.emissiveIntensity = 0;
+          } else {
+            if (m.envMapIntensity !== undefined) m.envMapIntensity = 0.55;
+            if (typeof m.roughness === 'number') m.roughness = Math.max(0.45, m.roughness);
+          }
         }
       }
     }
@@ -2637,10 +2644,10 @@ function dressNightoutChristmas(root) {
   const dressMat = new THREE.MeshStandardMaterial({
     map: makeSequinDressTex(),
     color: 0xffd1e0,
-    metalness: 0.82,
-    roughness: 0.16,
-    emissive: 0xff2a6d,
-    emissiveIntensity: 0.38
+    metalness: 0.05,
+    roughness: 0.78,
+    emissive: 0x000000,
+    emissiveIntensity: 0
   });
   let isLite = true;
   root.traverse((o) => {
@@ -2660,9 +2667,6 @@ function dressNightoutChristmas(root) {
       }
     });
   }
-  const sparkle = makeGlowSprite(0xff6b9d, 0.95);
-  sparkle.position.set(0, 1.05, 0.18);
-  root.add(sparkle);
 }
 
 function makeSantaClaus() {
@@ -2834,6 +2838,41 @@ function cloneHorseCarriage(scale = 0.96) {
   return g;
 }
 
+function cloneThreeYupBros(scale = 1.0) {
+  const gltf = assets.humans.three_yup_bros;
+  const g = new THREE.Group();
+  const model = SkeletonUtils.clone(gltf.scene);
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      o.frustumCulled = false;
+      if (o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (m.envMapIntensity !== undefined) m.envMapIntensity = 0.55;
+          if (typeof m.roughness === 'number') m.roughness = Math.max(0.55, m.roughness);
+        }
+      }
+    }
+  });
+  model.scale.setScalar(scale);
+  g.add(model);
+  // Contact shadows under each of the 3 bros in wedge formation
+  for (const [sx, sz] of [[0, 0], [-0.56, -0.44], [0.56, -0.54]]) {
+    const sh = attachContactShadow(g, 0.42 * scale, 0.42 * scale, 0.42);
+    sh.position.x = sx * scale;
+    sh.position.z = sz * scale;
+  }
+  const mixer = new THREE.AnimationMixer(model);
+  for (const clip of (gltf.animations || [])) {
+    const action = mixer.clipAction(clip);
+    action.setLoop(THREE.LoopRepeat, Infinity);
+    action.play();
+  }
+  return { root: g, mixer, isSkinned: (gltf.animations || []).length > 0 };
+}
+
 function buildObstacleGroup(typeId) {
   const mixers = [];
   let g;
@@ -2855,24 +2894,39 @@ function buildObstacleGroup(typeId) {
     g.add(s.root);
     if (s.mixer) mixers.push(s.mixer);
   } else if (typeId === 'tracksuit_lad') {
-    // Lead Yup Bro surrounded by his mates (wearing Christmas Jumpers + Santa Hats on Christmas levels!)
-    g = new THREE.Group();
-    const lead = cloneHuman('tracksuit_lad', 'Walk', 1.0, 1.0);
-    if (xmas) dressYupBroChristmas(lead.root);
-    g.add(lead.root);
-    isSkinned = lead.isSkinned;
-    if (lead.mixer) mixers.push(lead.mixer);
-    const mateKey = assets.humans.yup_bro_mate ? 'yup_bro_mate' : 'tracksuit_lad';
-    const mateOffsets = [
-      { x: -0.58, z: -0.48, sc: 0.96, spd: 0.94 },
-      { x: 0.58, z: -0.60, sc: 0.98, spd: 1.06 }
-    ];
-    for (const mo of mateOffsets) {
-      const m = cloneHuman(mateKey, 'Walk', mo.sc, mo.spd);
-      if (xmas) dressYupBroChristmas(m.root);
-      m.root.position.set(mo.x, 0, mo.z);
-      g.add(m.root);
-      if (m.mixer) mixers.push(m.mixer);
+    // New Three Irish Yup Bros trio (Cian, Darragh & Tadhg) with staggered Walk animations!
+    if (assets.humans.three_yup_bros) {
+      const trio = cloneThreeYupBros(1.0);
+      g = trio.root;
+      isSkinned = trio.isSkinned;
+      if (trio.mixer) mixers.push(trio.mixer);
+      if (xmas) {
+        for (const [hx, hy, hz] of [[0, 1.80, 0], [-0.56, 1.76, -0.44], [0.56, 1.74, -0.54]]) {
+          const hat = makeSantaHat(0.95);
+          hat.position.set(hx, hy, hz);
+          g.add(hat);
+        }
+      }
+    } else {
+      // Lightweight procedural fallback for Ultra-Lite mode
+      g = new THREE.Group();
+      const lead = cloneHuman('tracksuit_lad', 'Walk', 1.0, 1.0);
+      if (xmas) dressYupBroChristmas(lead.root);
+      g.add(lead.root);
+      isSkinned = lead.isSkinned;
+      if (lead.mixer) mixers.push(lead.mixer);
+      const mateKey = assets.humans.yup_bro_mate ? 'yup_bro_mate' : 'tracksuit_lad';
+      const mateOffsets = [
+        { x: -0.58, z: -0.48, sc: 0.96, spd: 0.94 },
+        { x: 0.58, z: -0.60, sc: 0.98, spd: 1.06 }
+      ];
+      for (const mo of mateOffsets) {
+        const m = cloneHuman(mateKey, 'Walk', mo.sc, mo.spd);
+        if (xmas) dressYupBroChristmas(m.root);
+        m.root.position.set(mo.x, 0, mo.z);
+        g.add(m.root);
+        if (m.mixer) mixers.push(m.mixer);
+      }
     }
   } else if (HUMAN_OBSTACLE_CLIPS[typeId]) {
     const clip = HUMAN_OBSTACLE_CLIPS[typeId];
@@ -4069,8 +4123,7 @@ const INITIAL_HUMAN_KEYS = [
   'cafe_girl',
   'pedestrian_elder',
   'pedestrian_diverse',
-  'tracksuit_lad',
-  'yup_bro_mate'
+  'three_yup_bros'
 ];
 
 const LAZY_HUMAN_KEYS = [
