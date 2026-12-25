@@ -2817,6 +2817,23 @@ function cloneStreetSweeper(scale = 1.28) {
   return g;
 }
 
+function cloneHorseCarriage(scale = 0.96) {
+  const gltf = assets.horseCarriage;
+  if (!gltf) return cloneCast('horse_carriage', scale);
+  const g = new THREE.Group();
+  const model = SkeletonUtils.clone(gltf.scene);
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      o.frustumCulled = false;
+    }
+  });
+  model.scale.setScalar(scale);
+  g.add(model);
+  return g;
+}
+
 function buildObstacleGroup(typeId) {
   const mixers = [];
   let g;
@@ -2877,8 +2894,8 @@ function buildObstacleGroup(typeId) {
       }
       attachContactShadow(g, 1.1, 2.2, 0.45);
     } else {
-      g = cloneCast('horse_carriage', 0.96);
-      attachContactShadow(g, 1.05, 1.9, 0.5);
+      g = cloneHorseCarriage(0.96);
+      attachContactShadow(g, 1.1, 2.2, 0.5);
     }
   } else if (typeId === 'horse_poop') {
     g = cloneCast('horse_poop', 1.15);
@@ -4042,7 +4059,6 @@ manager.onProgress = (_url, loaded, total) => {
 
 const PROP_CAST_KEYS = [
   'street_sleeper',
-  'horse_carriage',
   'horse_poop',
   'seagull_eating'
 ];
@@ -4082,6 +4098,8 @@ async function preloadRemainingHumans() {
   if (sleighGltf) assets.santaSleigh = sleighGltf;
   const sweeperGltf = await loadGLTF('assets/cast/street_sweeper.glb?v=swp1');
   if (sweeperGltf) assets.streetSweeper = sweeperGltf;
+  const carriageGltf = await loadGLTF('assets/cast/horse_carriage.glb?v=jarvey1');
+  if (carriageGltf) assets.horseCarriage = carriageGltf;
 }
 
 async function boot() {
